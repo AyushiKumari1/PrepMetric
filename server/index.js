@@ -9,6 +9,7 @@ const { testGemini } = require("./services/gemini.service");
 const jobDescriptionRoutes = require("./routes/jobDescription.routes");
 const matchingRoutes = require("./routes/matching.routes");
 const skillGapRoutes = require("./routes/skillGap.routes");
+const preparationPlanRoutes = require("./routes/preparationPlan.routes");
 
 const app = express();
 
@@ -24,6 +25,7 @@ app.use("/api/resume", resumeRoutes);
 app.use("/api/job-descriptions", jobDescriptionRoutes);
 app.use("/api/matching", matchingRoutes);
 app.use("/api/skill-gaps", skillGapRoutes);
+app.use("/api/preparation-plans", preparationPlanRoutes);
 
 app.get("/", (req, res) => {
     res.json({
