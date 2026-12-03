@@ -193,14 +193,17 @@
 .login-divider::before, .login-divider::after { height: 1px; flex: 1; background: #263449; content: ""; }
 .login-socials { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
 .login-socials button { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 42px; padding: 0 8px; color: #cbd5e1; background: #0b1220; border: 1px solid #29384c; border-radius: 7px; font-size: 11px; cursor: pointer; transition: border-color 150ms ease, background 150ms ease; }
-.login-socials button:hover { background: #111b2b; border-color: #53627a; }
-.login-google-mark { color: #e8a098; font-size: 15px; font-weight: 700; }
+.login-socials button:hover:not(:disabled) { background: #111b2b; border-color: #53627a; }
+.login-socials button:disabled { cursor: wait; opacity: .65; }
+.login-google-mark { width: 16px; height: 16px; flex: 0 0 16px; }
+.login-github-mark { width: 16px; height: 16px; flex: 0 0 16px; }
 .login-ms-mark { display: grid; grid-template-columns: repeat(2, 6px); grid-template-rows: repeat(2, 6px); gap: 2px; }
 .login-ms-mark i:nth-child(1) { background: #f35325; }.login-ms-mark i:nth-child(2) { background: #81bc06; }.login-ms-mark i:nth-child(3) { background: #05a6f0; }.login-ms-mark i:nth-child(4) { background: #ffba08; }
 .login-signup { margin: 23px 0 0; color: #94a3b8; font-size: 12px; text-align: center; }
 .login-signup a { margin-left: 3px; color: #b49aff; font-weight: 600; text-decoration: none; }
 
 .login-page :focus-visible { outline: 2px solid #b49aff; outline-offset: 3px; }
+.login-socials button:focus-visible { outline: 2px solid #b49aff; outline-offset: 2px; }
 .login-input-wrap :focus-visible { outline: none; }
 
 @media (max-width: 1120px) {

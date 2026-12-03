@@ -20,12 +20,12 @@ function Sidebar({ onRequestLogout }) {
         <nav className="sidebar-navigation" aria-label="Main navigation">
             {sections.map((section) => <div className="sidebar-section" key={section.title}>
                 <p className="sidebar-title">{section.title}</p>
-                {section.links.map(([label, to, Icon]) => <NavLink key={to} to={to} onClick={() => setMobileOpen(false)} className={({ isActive }) => `sidebar-item ${isActive ? "active" : ""}`}><Icon size={16}/><span>{label}</span></NavLink>)}
+                {section.links.map(([label, to, Icon]) => <NavLink key={to} to={to} end onClick={() => setMobileOpen(false)} className={({ isActive }) => `sidebar-item ${isActive ? "active" : ""}`}><Icon size={16}/><span>{label}</span></NavLink>)}
             </div>)}
             <div className="sidebar-section">
                 <p className="sidebar-title">ACCOUNT</p>
-                <NavLink to="/profile" onClick={() => setMobileOpen(false)} className={({ isActive }) => `sidebar-item ${isActive ? "active" : ""}`}><UserRound size={16}/><span>Profile</span></NavLink>
-                <NavLink to="/settings" onClick={() => setMobileOpen(false)} className={({ isActive }) => `sidebar-item ${isActive ? "active" : ""}`}><SettingsIcon size={16}/><span>Settings</span></NavLink>
+                <NavLink to="/profile" end onClick={() => setMobileOpen(false)} className={({ isActive }) => `sidebar-item ${isActive ? "active" : ""}`}><UserRound size={16}/><span>Profile</span></NavLink>
+                <NavLink to="/settings" end onClick={() => setMobileOpen(false)} className={({ isActive }) => `sidebar-item ${isActive ? "active" : ""}`}><SettingsIcon size={16}/><span>Settings</span></NavLink>
                 <button type="button" onClick={onRequestLogout} className="sidebar-item sidebar-logout"><LogOut size={16}/><span>Logout</span></button>
             </div>
         </nav>

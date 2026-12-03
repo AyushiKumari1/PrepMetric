@@ -1,9 +1,10 @@
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import LogoutConfirmationDialog from "./LogoutConfirmationDialog";
+import api from "../services/api";
 
 function DashboardLayout() {
     const location = useLocation();
@@ -18,7 +19,47 @@ function DashboardLayout() {
     } catch {
         token = null;
     }
-    if (!token) return <Navigate to="/login" replace state={{ from: location }}/>;
+    const [authStatus, setAuthStatus] = useState(() => token ? "checking" : "unauthenticated");
+    const [authCheckAttempt, setAuthCheckAttempt] = useState(0);
+
+    useEffect(() => {
+        if (!token) return undefined;
+
+        let active = true;
+        api.get("/api/auth/profile")
+            .then(() => {
+                if (active) setAuthStatus("authenticated");
+            })
+            .catch((error) => {
+                if (!active) return;
+                if (error.response?.status === 401 || error.response?.status === 404) {
+                    try {
+                        localStorage.removeItem("username");
+                        localStorage.removeItem("email");
+                        localStorage.removeItem("token");
+                    } catch {
+                        // Redirect even when browser storage is unavailable.
+                    }
+                    setAuthStatus("unauthenticated");
+                    return;
+                }
+                setAuthStatus("error");
+            });
+
+        return () => { active = false; };
+    }, [token, authCheckAttempt]);
+
+    if (!token || authStatus === "unauthenticated") return <Navigate to="/login" replace state={{ from: location }}/>;
+    if (authStatus === "checking") return <main className="session-check-state" role="status">Checking your PrepMetric session…</main>;
+    if (authStatus === "error") {
+        return <main className="session-check-state">
+            <section role="alert" className="session-check-card">
+                <h1>We couldn’t verify your session</h1>
+                <p>Check your connection to PrepMetric and try again.</p>
+                <button type="button" onClick={() => { setAuthStatus("checking"); setAuthCheckAttempt((attempt) => attempt + 1); }}>Try again</button>
+            </section>
+        </main>;
+    }
 
     const requestLogout = (event) => {
         logoutTriggerRef.current = event.currentTarget;

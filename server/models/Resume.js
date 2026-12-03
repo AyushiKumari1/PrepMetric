@@ -28,6 +28,60 @@ const resumeSchema = new mongoose.Schema({
     },
 
     analysis: {
+        status: { type: String, enum: ["pending", "completed", "failed"], default: "pending" },
+        resumeScore: { type: Number, min: 0, max: 100, default: null },
+        scoringMethod: { type: String, default: "" },
+        scoreBreakdown: [{
+            name: String,
+            score: Number,
+            maxScore: Number,
+            feedback: String,
+        }],
+        detectedSkills: [{
+            name: String,
+            category: String,
+            evidence: String,
+            section: String,
+        }],
+        keyStrengths: [{
+            title: String,
+            explanation: String,
+            evidence: String,
+            section: String,
+        }],
+        areasForImprovement: [{
+            title: String,
+            why: String,
+            evidence: String,
+            action: String,
+            priority: String,
+            section: String,
+        }],
+        recommendations: [{
+            title: String,
+            why: String,
+            evidence: String,
+            action: String,
+            example: String,
+            priority: String,
+            section: String,
+        }],
+        sectionAnalysis: [{
+            section: String,
+            detected: Boolean,
+            assessment: String,
+            strengths: [String],
+            missingInformation: [String],
+            suggestions: [String],
+        }],
+        checklist: [{
+            itemId: String,
+            title: String,
+            explanation: String,
+            section: String,
+            priority: String,
+            completed: { type: Boolean, default: false },
+        }],
         summary: {
             type: String,
             default: "",
@@ -53,6 +107,13 @@ const resumeSchema = new mongoose.Schema({
             default: [],
         },
     },
+
+    analysisHistory: [{
+        _id: false,
+        versionId: { type: String, required: true },
+        analyzedAt: { type: Date, required: true },
+        analysis: mongoose.Schema.Types.Mixed,
+    }],
 }, {
     timestamps: true,
 });

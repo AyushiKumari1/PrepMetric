@@ -68,6 +68,10 @@ const loginUser = async(req, res) => {
             });
         }
 
+        if (!user.password) {
+            return res.status(401).json({ message: "This account uses social sign-in. Continue with its connected provider." });
+        }
+
         const isPasswordValid = await bcrypt.compare(
             password,
             user.password
@@ -104,7 +108,7 @@ const loginUser = async(req, res) => {
 
 const getProfile = async(req, res) => {
     try {
-        const user = await User.findById(req.user.userId).select("-password");
+        const user = await User.findById(req.user.userId).select("-password -authProviders");
 
         if (!user) {
             return res.status(404).json({

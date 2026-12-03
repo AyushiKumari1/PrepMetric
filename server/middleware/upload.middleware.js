@@ -1,9 +1,13 @@
 const multer = require("multer");
 const path = require("path");
+const fs = require("fs");
+
+const uploadDirectory = path.resolve(__dirname, "../uploads");
+fs.mkdirSync(uploadDirectory, { recursive: true });
 
 const storage = multer.diskStorage({
     destination: function(req, file, cb) {
-        cb(null, "uploads/");
+        cb(null, uploadDirectory);
     },
 
     filename: function(req, file, cb) {
@@ -18,15 +22,16 @@ const storage = multer.diskStorage({
 });
 
 const fileFilter = (req, file, cb) => {
-    const allowedTypes = [
-        "application/pdf",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    ];
+    const allowedTypes = {
+        ".pdf": "application/pdf",
+        ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    };
+    const extension = path.extname(file.originalname).toLowerCase();
 
-    if (allowedTypes.includes(file.mimetype)) {
+    if (allowedTypes[extension] && allowedTypes[extension] === file.mimetype) {
         cb(null, true);
     } else {
-        cb(new Error("Only PDF and DOCX files are allowed"), false);
+        cb(new Error("Upload a valid PDF or DOCX file."), false);
     }
 };
 

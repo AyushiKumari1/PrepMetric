@@ -17,11 +17,23 @@ const userSchema = new mongoose.Schema({
 
     password: {
         type: String,
-        required: true,
+        required: function() { return !this.authProviders || this.authProviders.length === 0; },
+    },
+    authProviders: {
+        type: [{
+            provider: { type: String, enum: ["google", "github", "microsoft"], required: true },
+            providerId: { type: String, required: true },
+        }],
+        default: undefined,
     },
 }, {
     timestamps: true,
 });
+
+userSchema.index(
+    { "authProviders.provider": 1, "authProviders.providerId": 1 },
+    { unique: true, sparse: true }
+);
 
 const User = mongoose.model("User", userSchema);
 

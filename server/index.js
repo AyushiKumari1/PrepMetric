@@ -4,6 +4,7 @@ require("dotenv").config();
 
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/auth.routes");
+const { getOAuthProviderStatus } = require("./controllers/oauth.controller");
 const resumeRoutes = require("./routes/resume.routes");
 const { testGemini } = require("./services/gemini.service");
 const jobDescriptionRoutes = require("./routes/jobDescription.routes");
@@ -12,9 +13,10 @@ const skillGapRoutes = require("./routes/skillGap.routes");
 const preparationPlanRoutes = require("./routes/preparationPlan.routes");
 
 const app = express();
+const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173").split(",").map((origin) => origin.trim()).filter(Boolean);
 
 app.use(cors({
-    origin: "http://localhost:5173",
+    origin: allowedOrigins,
     credentials: true
 }));
 
@@ -57,4 +59,13 @@ connectDB()
 
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
+    const status = getOAuthProviderStatus();
+    for (const [provider, config] of Object.entries(status)) {
+        const label = provider[0].toUpperCase() + provider.slice(1);
+        if (config.configured) {
+            console.log(`${label} OAuth: configured (${config.redirectUri})`);
+        } else {
+            console.log(`${label} OAuth: unavailable; set ${config.missing.join(", ")}`);
+        }
+    }
 });

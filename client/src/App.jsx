@@ -1,4 +1,5 @@
-import {BrowserRouter,Routes,Route,Navigate} from "react-router-dom";
+import { useEffect } from "react";
+import {BrowserRouter,Routes,Route,Navigate,useLocation} from "react-router-dom";
 
 import Register from "./pages/Register";
 import Login from "./pages/Login";
@@ -16,14 +17,49 @@ import ReadinessReport from "./pages/ReadinessReport";
 import PreparationPlan from "./pages/PreparationPlan";
 import Settings from "./pages/Settings";
 import Profile from "./pages/Profile";
+import NotFound from "./pages/NotFound";
 
 import DashboardLayout from "./components/DashboardLayout";
 
 import "./App.css";
 
+const pageTitles = {
+    "/dashboard": "Dashboard",
+    "/resume-analysis": "Resume Analysis",
+    "/job-description": "Job Description",
+    "/skill-gap-analysis": "Skill Gap Analysis",
+    "/mock-interviews": "Mock Interviews",
+    "/technical-question": "Technical Question",
+    "/behavioral-question": "Behavioral Question",
+    "/progress-tracking": "Progress Tracking",
+    "/performance": "Performance",
+    "/readiness-report": "Readiness Report",
+    "/preparation-plan": "Preparation Plan",
+    "/profile": "Profile",
+    "/settings": "Settings",
+    "/login": "Login",
+    "/register": "Sign Up",
+};
+
+function RouteDocumentTitle() {
+    const { pathname } = useLocation();
+
+    useEffect(() => {
+        const normalizedPath = pathname.replace(/\/+$/, "") || "/";
+        const pageTitle = normalizedPath === "/"
+            ? "Login"
+            : pageTitles[normalizedPath] || "Not Found";
+
+        document.title = `PrepMetric | ${pageTitle}`;
+    }, [pathname]);
+
+    return null;
+}
+
 function App() {
     return (
         <BrowserRouter>
+            <RouteDocumentTitle />
 
             <Routes>
 
@@ -106,6 +142,8 @@ function App() {
                     path="/"
                     element={<Navigate to="/login" />}
                 />
+
+                <Route path="*" element={<NotFound />} />
 
             </Routes>
 

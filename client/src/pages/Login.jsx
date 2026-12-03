@@ -1,10 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
     Activity,
     ArrowRight,
     BarChart3,
-    Code2,
     Eye,
     EyeOff,
     FileText,
@@ -23,18 +22,109 @@ const features = [
     { icon: Activity, title: "Progress Tracking", description: "Keep track of your preparation." }
 ];
 
+function oauthErrorMessage(search) {
+    const query = new URLSearchParams(search);
+    const code = query.get("oauth_error");
+    if (!code) return "";
+    const provider = query.get("provider");
+    const providerName = provider ? `${provider[0].toUpperCase()}${provider.slice(1)}` : "Social";
+    const messages = {
+        provider_unconfigured: `${providerName} sign-in needs provider credentials in the server environment.`,
+        oauth_unavailable: `${providerName} sign-in could not be started. Please try again.`,
+        account_link_required: "This email is already used by a PrepMetric account. Sign in with that account first; automatic account linking is not available.",
+        email_required: "This provider did not return a usable email address. Check its account profile or use another sign-in method.",
+        sign_in_cancelled: "Sign-in was cancelled.",
+        state_mismatch: "The sign-in request expired. Please try again.",
+    };
+    return messages[code] || "Social sign-in could not be completed. Please try again.";
+}
+
+function GoogleMark() {
+    return (
+        <svg className="login-google-mark" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2l6.6 5.1c3.9-3.6 6.1-8.8 6.1-15Z" />
+            <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5.1c-1.8 1.2-4 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.5l-6.8 5.2A20 20 0 0 0 24 44Z" />
+            <path fill="#FBBC05" d="M12.6 27.5a12 12 0 0 1 0-7l-6.8-5.2a20 20 0 0 0 0 17.4l6.8-5.2Z" />
+            <path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4A20 20 0 0 0 5.8 15.3l6.8 5.2c1.6-4.9 6.1-8.4 11.4-8.4Z" />
+        </svg>
+    );
+}
+
+function GitHubMark() {
+    return (
+        <svg className="login-github-mark" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.05c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.74.08-.74 1.2.08 1.83 1.23 1.83 1.23 1.07 1.83 2.8 1.3 3.49.99.11-.78.42-1.3.76-1.6-2.66-.3-5.46-1.33-5.46-5.93 0-1.31.47-2.38 1.23-3.22-.12-.3-.53-1.52.12-3.17 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.65 1.65.24 2.87.12 3.17.77.84 1.23 1.91 1.23 3.22 0 4.61-2.8 5.62-5.47 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.69.83.57A12 12 0 0 0 12 .5Z" />
+        </svg>
+    );
+}
+
+function MicrosoftMark() {
+    return <span className="login-ms-mark" aria-hidden="true"><i /><i /><i /><i /></span>;
+}
+
 function Login() {
     const navigate = useNavigate();
     const location = useLocation();
     const [formData, setFormData] = useState({ email: "", password: "" });
-    const [message, setMessage] = useState("");
+    const [message, setMessage] = useState(() => oauthErrorMessage(location.search));
     const [notice, setNotice] = useState("");
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [rememberMe, setRememberMe] = useState(false);
+    const [socialLoading, setSocialLoading] = useState("");
+    const [oauthExchanging, setOAuthExchanging] = useState(() => new URLSearchParams(location.search).get("oauth") === "success");
+    const oauthExchangeStarted = useRef(false);
+
+    useEffect(() => {
+        const query = new URLSearchParams(location.search);
+        const oauthError = query.get("oauth_error");
+        if (oauthError) {
+            window.history.replaceState(window.history.state, "", location.pathname);
+            return;
+        }
+
+        if (query.get("oauth") !== "success" || oauthExchangeStarted.current) return;
+        oauthExchangeStarted.current = true;
+        window.history.replaceState(window.history.state, "", location.pathname);
+        api.post("/api/auth/oauth/session")
+            .then(({ data }) => {
+                if (!data?.token || typeof data.token !== "string") throw new Error("The server did not return a PrepMetric session.");
+                if (data.user?.username) localStorage.setItem("username", data.user.username);
+                if (data.user?.email) localStorage.setItem("email", data.user.email);
+                localStorage.setItem("token", data.token);
+                let destination = location.state?.from?.pathname || "/dashboard";
+                try {
+                    const savedDestination = sessionStorage.getItem("prepmetric-oauth-destination");
+                    if (savedDestination?.startsWith("/") && !savedDestination.startsWith("//")) destination = savedDestination;
+                    sessionStorage.removeItem("prepmetric-oauth-destination");
+                } catch {
+                    // Continue to the dashboard if browser session storage is unavailable.
+                }
+                navigate(destination, { replace: true });
+            })
+            .catch((error) => {
+                setMessage(error.response?.data?.message || "Social sign-in could not be completed. Please try again.");
+                setOAuthExchanging(false);
+            });
+    }, [location.pathname, location.search, location.state, navigate]);
 
     const handleChange = (event) => {
         setFormData((current) => ({ ...current, [event.target.name]: event.target.value }));
+    };
+
+    const handleSocialLogin = (provider) => {
+        if (loading || oauthExchanging || socialLoading) return;
+        setMessage("");
+        setNotice("");
+        setSocialLoading(provider);
+        try {
+            const destination = location.state?.from?.pathname || "/dashboard";
+            sessionStorage.setItem("prepmetric-oauth-destination", destination);
+            window.location.assign(`${api.defaults.baseURL}/api/auth/${provider}`);
+        } catch {
+            setSocialLoading("");
+            setMessage("Could not start sign-in. Please try again.");
+        }
     };
 
     const handleSubmit = async (event) => {
@@ -168,9 +258,9 @@ function Login() {
                             <span>Remember me</span>
                         </label>
 
-                        <button className="login-submit" type="submit" disabled={loading}>
-                            <span>{loading ? "Signing in…" : "Sign In"}</span>
-                            {!loading && <ArrowRight size={17} aria-hidden="true" />}
+                        <button className="login-submit" type="submit" disabled={loading || oauthExchanging || Boolean(socialLoading)}>
+                            <span>{loading ? "Signing in…" : oauthExchanging ? "Completing sign-in…" : "Sign In"}</span>
+                            {!loading && !oauthExchanging && <ArrowRight size={17} aria-hidden="true" />}
                         </button>
                         {message && <p className="login-feedback login-error" role="alert">{message}</p>}
                         {notice && <p className="login-feedback" role="status">{notice}</p>}
@@ -178,14 +268,17 @@ function Login() {
 
                     <div className="login-divider"><span>or continue with</span></div>
                     <div className="login-socials" aria-label="Other sign-in options">
-                        <button type="button" onClick={() => setNotice("Google sign-in is not configured for this project yet.")}>
-                            <span className="login-google-mark" aria-hidden="true">G</span><span>Google</span>
+                        <button type="button" onClick={() => handleSocialLogin("google")} disabled={loading || oauthExchanging || Boolean(socialLoading)} aria-busy={socialLoading === "google"}>
+                            <GoogleMark />
+                            <span>{socialLoading === "google" ? "Opening…" : "Continue with Google"}</span>
                         </button>
-                        <button type="button" onClick={() => setNotice("GitHub sign-in is not configured for this project yet.")}>
-                            <Code2 size={17} aria-hidden="true" /><span>GitHub</span>
+                        <button type="button" onClick={() => handleSocialLogin("github")} disabled={loading || oauthExchanging || Boolean(socialLoading)} aria-busy={socialLoading === "github"}>
+                            <GitHubMark />
+                            <span>{socialLoading === "github" ? "Opening…" : "Continue with GitHub"}</span>
                         </button>
-                        <button type="button" onClick={() => setNotice("Microsoft sign-in is not configured for this project yet.")}>
-                            <span className="login-ms-mark" aria-hidden="true"><i /><i /><i /><i /></span><span>Microsoft</span>
+                        <button type="button" onClick={() => handleSocialLogin("microsoft")} disabled={loading || oauthExchanging || Boolean(socialLoading)} aria-busy={socialLoading === "microsoft"}>
+                            <MicrosoftMark />
+                            <span>{socialLoading === "microsoft" ? "Opening…" : "Continue with Microsoft"}</span>
                         </button>
                     </div>
 
