@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { AlertCircle, FileText, LoaderCircle, Target } from "lucide-react";
 import api from "../services/api";
 import "../styles/skillGapAnalysis.css";
 
 function SkillGapAnalysis() {
+    const [searchParams] = useSearchParams();
+    const requestedJobId = searchParams.get("jobId") || "";
     const [jobDescriptions, setJobDescriptions] = useState([]);
     const [selectedJobId, setSelectedJobId] = useState("");
     const [result, setResult] = useState(null);
@@ -13,25 +15,28 @@ function SkillGapAnalysis() {
     const [message, setMessage] = useState("");
     const [loadError, setLoadError] = useState("");
 
-    const loadJobDescriptions = async () => {
+    const loadJobDescriptions = useCallback(async () => {
         try {
             setLoadingJobs(true);
             setLoadError("");
             const response = await api.get("/api/job-descriptions");
             const jobs = response.data.jobDescriptions || [];
             setJobDescriptions(jobs);
-            setSelectedJobId((current) => jobs.some((job) => job._id === current) ? current : jobs[0]?._id || "");
+            setSelectedJobId((current) => {
+                if (requestedJobId && jobs.some((job) => job._id === requestedJobId)) return requestedJobId;
+                return jobs.some((job) => job._id === current) ? current : jobs[0]?._id || "";
+            });
         } catch (error) {
             console.error("Load job descriptions error:", error);
             setLoadError(error.response?.data?.message || "Could not load job descriptions. Check your backend connection.");
         } finally {
             setLoadingJobs(false);
         }
-    };
+    }, [requestedJobId]);
 
     useEffect(() => {
         Promise.resolve().then(loadJobDescriptions);
-    }, []);
+    }, [loadJobDescriptions]);
 
     const handleAnalyze = async () => {
         const resumeId = localStorage.getItem("resumeId");

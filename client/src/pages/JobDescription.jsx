@@ -1,67 +1,108 @@
-
-import { useEffect, useState } from "react";
-import { FileText } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+    ArrowUpRight,
+    BriefcaseBusiness,
+    Building2,
+    ChevronDown,
+    FileText,
+    LoaderCircle,
+    Search,
+    Save,
+    X,
+} from "lucide-react";
 import api from "../services/api";
 import "../styles/jobDescription.css";
+
+const MAX_DESCRIPTION_LENGTH = 50000;
+
+function formatDate(value) {
+    if (!value) return "Date unavailable";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+        ? "Date unavailable"
+        : date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
 
 function JobDescription() {
     const [title, setTitle] = useState("");
     const [company, setCompany] = useState("");
     const [description, setDescription] = useState("");
     const [jobDescriptions, setJobDescriptions] = useState([]);
+    const [search, setSearch] = useState("");
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [message, setMessage] = useState("");
+    const [message, setMessage] = useState(null);
     const [loadError, setLoadError] = useState("");
 
-    const loadJobDescriptions = async () => {
+    const loadJobDescriptions = useCallback(async () => {
+        setLoading(true);
+        setLoadError("");
         try {
             const response = await api.get("/api/job-descriptions");
-
-            setJobDescriptions(response.data.jobDescriptions || []);
+            const saved = response.data.jobDescriptions;
+            setJobDescriptions(Array.isArray(saved) ? saved : []);
         } catch (error) {
-            console.error("Load job descriptions error:", error);
-            setLoadError(error.response?.data?.message || "Failed to load saved job descriptions.");
+            setLoadError(error.response?.data?.message || "Saved roles could not be loaded. Check your connection and retry.");
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
         Promise.resolve().then(loadJobDescriptions);
-    }, []);
+    }, [loadJobDescriptions]);
 
-    const handleSave = async () => {
-        if (!title.trim() || !description.trim()) {
-            setMessage("Please enter a job title and description.");
+    const filteredJobs = useMemo(() => {
+        const query = search.trim().toLowerCase();
+        if (!query) return jobDescriptions;
+        return jobDescriptions.filter((job) => [job.title, job.company, job.description]
+            .some((value) => typeof value === "string" && value.toLowerCase().includes(query)));
+    }, [jobDescriptions, search]);
+
+    const clearForm = () => {
+        setTitle("");
+        setCompany("");
+        setDescription("");
+        setMessage(null);
+    };
+
+    const handleSave = async (event) => {
+        event.preventDefault();
+        if (saving) return;
+
+        const cleanTitle = title.trim();
+        const cleanCompany = company.trim();
+        const cleanDescription = description.trim();
+        if (!cleanTitle || !cleanDescription) {
+            setMessage({ type: "error", text: "Enter a job title and paste the job description before saving." });
             return;
         }
 
+        setSaving(true);
+        setMessage(null);
         try {
-            setSaving(true);
-            setMessage("");
-
             const response = await api.post("/api/job-descriptions", {
-                title: title.trim(),
-                company: company.trim(),
-                description: description.trim()
+                title: cleanTitle,
+                company: cleanCompany,
+                description: cleanDescription,
             });
 
-            setMessage(response.data.message || "Job description saved successfully.");
-
+            if (response.data.jobDescription) {
+                setJobDescriptions((current) => [response.data.jobDescription, ...current]);
+                setLoadError("");
+            } else {
+                await loadJobDescriptions();
+            }
+            setMessage({ type: "success", text: response.data.message || "Job description saved." });
             setTitle("");
             setCompany("");
             setDescription("");
-
-            await loadJobDescriptions();
         } catch (error) {
-            console.error("Save job description error:", error);
-
-            if (error.response && error.response.data) {
-                setMessage(error.response.data.message);
-            } else {
-                setMessage("Failed to save job description.");
-            }
+            setMessage({
+                type: "error",
+                text: error.response?.data?.message || "The job description could not be saved. Check your connection and try again.",
+            });
         } finally {
             setSaving(false);
         }
@@ -69,70 +110,157 @@ function JobDescription() {
 
     return (
         <div className="page-container job-description-page">
-            <div className="page-header">
-                <h1>Job Description</h1>
-                <p>
-                    Save a target job description to identify its requirements and analyze your skill gaps.
-                </p>
+            <header className="job-page-heading">
+                <div>
+                    <span className="job-eyebrow">ROLE TARGETING</span>
+                    <h1>Job Description</h1>
+                    <p>Save the roles you’re targeting. PrepMetric uses them in your Skill Gap Analysis.</p>
+                </div>
+                <Link className="job-gap-link" to="/skill-gap-analysis">
+                    Go to Skill Gap Analysis <ArrowUpRight size={16} aria-hidden="true" />
+                </Link>
+            </header>
+
+            <div className="job-workspace-grid">
+                <section className="job-description-card" aria-labelledby="job-form-title">
+                    <div className="job-section-heading">
+                        <span className="job-form-icon"><FileText size={19} aria-hidden="true" /></span>
+                        <div>
+                            <h2 id="job-form-title">Add a target role</h2>
+                            <p>Paste the job requirements so you can compare them with your resume.</p>
+                        </div>
+                    </div>
+
+                    <form onSubmit={handleSave}>
+                        <div className="job-fields-row">
+                            <div className="job-field">
+                                <label htmlFor="job-title">Job title <span>Required</span></label>
+                                <input
+                                    id="job-title"
+                                    type="text"
+                                    className="job-description-input"
+                                    placeholder="e.g. Junior Software Developer"
+                                    value={title}
+                                    onChange={(event) => setTitle(event.target.value)}
+                                    maxLength={200}
+                                    autoComplete="organization-title"
+                                    required
+                                />
+                            </div>
+                            <div className="job-field">
+                                <label htmlFor="company-name">Company <span>Optional</span></label>
+                                <div className="job-input-with-icon">
+                                    <Building2 size={16} aria-hidden="true" />
+                                    <input
+                                        id="company-name"
+                                        type="text"
+                                        className="job-description-input"
+                                        placeholder="Company name"
+                                        value={company}
+                                        onChange={(event) => setCompany(event.target.value)}
+                                        maxLength={200}
+                                        autoComplete="organization"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="job-field description-field">
+                            <div className="job-label-row">
+                                <label htmlFor="job-description">Job description <span>Required</span></label>
+                                <span className="job-description-count">{description.length.toLocaleString()} / {MAX_DESCRIPTION_LENGTH.toLocaleString()}</span>
+                            </div>
+                            <textarea
+                                id="job-description"
+                                className="job-description-input"
+                                placeholder="Paste responsibilities, required skills, qualifications, and experience here…"
+                                value={description}
+                                onChange={(event) => setDescription(event.target.value)}
+                                maxLength={MAX_DESCRIPTION_LENGTH}
+                                required
+                            />
+                            <p className="job-field-hint">Keep the original requirements intact for a more useful comparison.</p>
+                        </div>
+
+                        <div className="job-form-footer">
+                            <span className="job-required-note">Title and description are required.</span>
+                            <div className="job-form-actions">
+                                {(title || company || description) && <button type="button" className="job-clear-button" onClick={clearForm} disabled={saving}><X size={15} aria-hidden="true" /> Clear</button>}
+                                <button type="submit" className="analyze-job-button" disabled={saving}>
+                                    {saving ? <><LoaderCircle className="job-spinner" size={16} aria-hidden="true" /> Saving role…</> : <><Save size={16} aria-hidden="true" /> Save Job Description</>}
+                                </button>
+                            </div>
+                        </div>
+                        {message && <p className={`job-form-message ${message.type}`} role={message.type === "error" ? "alert" : "status"}>{message.text}</p>}
+                    </form>
+                </section>
+
+                <section className="job-saved-card" aria-labelledby="saved-jobs-title">
+                    <div className="saved-jobs-heading">
+                        <span className="job-form-icon saved-icon"><BriefcaseBusiness size={18} aria-hidden="true" /></span>
+                        <div className="saved-jobs-heading-copy">
+                            <h2 id="saved-jobs-title">Saved job descriptions</h2>
+                            <p>Your saved roles are available in Skill Gap Analysis.</p>
+                        </div>
+                        {!loading && !loadError && <span className="saved-jobs-count" aria-label={`${jobDescriptions.length} saved roles`}>{jobDescriptions.length}</span>}
+                    </div>
+
+                    <label className="job-search" htmlFor="saved-job-search">
+                        <Search size={16} aria-hidden="true" />
+                        <input id="saved-job-search" type="search" placeholder="Search title, company, or description" value={search} onChange={(event) => setSearch(event.target.value)} />
+                    </label>
+
+                    {loading && <div className="job-list-status" role="status"><LoaderCircle className="job-spinner" size={18} aria-hidden="true" /> Loading saved roles…</div>}
+
+                    {!loading && loadError && (
+                        <div className="job-list-state error" role="alert">
+                            <strong>Couldn’t load saved roles</strong>
+                            <p>{loadError}</p>
+                            <button type="button" className="job-retry-button" onClick={loadJobDescriptions}>Try again</button>
+                        </div>
+                    )}
+
+                    {!loading && !loadError && jobDescriptions.length === 0 && (
+                        <div className="job-list-state">
+                            <span className="job-empty-icon"><FileText size={20} aria-hidden="true" /></span>
+                            <strong>No saved roles yet</strong>
+                            <p>Save a job description here to use it in your skill comparison.</p>
+                        </div>
+                    )}
+
+                    {!loading && !loadError && jobDescriptions.length > 0 && filteredJobs.length === 0 && (
+                        <div className="job-list-state"><strong>No matches found</strong><p>Try another title, company, or keyword.</p></div>
+                    )}
+
+                    {!loading && !loadError && filteredJobs.length > 0 && (
+                        <div className="saved-job-list">
+                            {filteredJobs.map((job) => {
+                                const fullDescription = typeof job.description === "string" ? job.description : "";
+                                const preview = fullDescription.replace(/\s+/g, " ").trim();
+                                const skills = Array.isArray(job.requiredSkills) ? job.requiredSkills.filter((skill) => typeof skill === "string" && skill.trim()) : [];
+                                return (
+                                    <details className="saved-job-item" key={job._id}>
+                                        <summary>
+                                            <span className="saved-job-mark"><BriefcaseBusiness size={16} aria-hidden="true" /></span>
+                                            <span className="saved-job-main">
+                                                <strong>{job.title || "Untitled role"}</strong>
+                                                <span className="saved-job-company">{job.company || "Company not specified"}</span>
+                                            </span>
+                                            <span className="saved-job-date">{formatDate(job.createdAt)}</span>
+                                            <ChevronDown className="saved-job-chevron" size={17} aria-hidden="true" />
+                                        </summary>
+                                        <div className="saved-job-detail">
+                                            <p>{preview || "No description was saved for this role."}</p>
+                                            {skills.length > 0 && <div className="saved-job-skills" aria-label="Skills detected in this job description">{skills.slice(0, 6).map((skill) => <span key={skill}>{skill}</span>)}{skills.length > 6 && <span>+{skills.length - 6}</span>}</div>}
+                                            <Link to={`/skill-gap-analysis?jobId=${encodeURIComponent(job._id)}`}>Use this role in Skill Gap Analysis <ArrowUpRight size={14} aria-hidden="true" /></Link>
+                                        </div>
+                                    </details>
+                                );
+                            })}
+                        </div>
+                    )}
+                </section>
             </div>
-
-            <section className="job-description-card">
-                <div className="job-card-header">
-                    <span className="job-form-icon"><FileText size={18}/></span>
-                    <div className="job-form-heading">
-                        <h2>Enter Job Description</h2>
-                        <p>
-                            Add the role details and paste the job requirements.
-                        </p>
-                    </div>
-                </div>
-
-                <div className="job-fields-row">
-                    <div className="job-field"><label htmlFor="job-title">Job title (e.g. Junior Software Developer)</label><input id="job-title" type="text" className="job-description-input" placeholder="Job title (e.g. Junior Software Developer)" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200}/></div>
-                    <div className="job-field"><label htmlFor="company-name">Company name (optional)</label><input id="company-name" type="text" className="job-description-input" placeholder="Company name (optional)" value={company} onChange={(event) => setCompany(event.target.value)} maxLength={200}/></div>
-                </div>
-                <div className="job-field description-field"><label htmlFor="job-description">Job description</label><textarea id="job-description" className="job-description-input" placeholder="Paste the complete job description here..." value={description} onChange={(event) => setDescription(event.target.value)} maxLength={50000}/></div>
-
-                <div className="job-description-actions">
-                    <span>Required: job title and description</span>
-
-                    <button
-                        type="button"
-                        className="analyze-job-button"
-                        onClick={handleSave}
-                        disabled={saving}
-                    >
-                        {saving ? "Saving..." : "Save Job Description"}
-                    </button>
-                </div>
-
-                {message && <p className={`job-form-message ${message.toLowerCase().includes("fail") || message.toLowerCase().includes("please enter") ? "error" : "success"}`} role="status">{message}</p>}
-            </section>
-
-            <section className="job-card">
-                <div className="saved-jobs-heading"><span className="job-form-icon"><FileText size={17}/></span><h2>Saved Job Descriptions</h2></div>
-
-                {loading && <p>Loading saved job descriptions...</p>}
-
-                {!loading && loadError && <div className="saved-jobs-error"><strong>Failed to load saved job descriptions.</strong><p>Check your connection and try again.</p>{loadError !== "Failed to load saved job descriptions." && <small>{loadError}</small>}<button type="button" onClick={() => { setLoading(true); setLoadError(""); loadJobDescriptions(); }}>Retry</button></div>}
-                {!loading && !loadError && jobDescriptions.length === 0 && <div className="saved-jobs-empty"><FileText size={22}/><p>No saved job descriptions yet. Add one above.</p></div>}
-
-                {!loading && !loadError && jobDescriptions.map((job) => (
-                    <div className="requirement-list" key={job._id}>
-                        <h3>{job.title}</h3>
-
-                        {job.company && <p>{job.company}</p>}
-
-                        <p>
-                            {job.description.length > 250
-                                ? job.description.substring(0, 250) + "..."
-                                : job.description}
-                        </p>
-
-                        {job.createdAt && <small>{new Date(job.createdAt).toLocaleDateString()}</small>}
-                    </div>
-                ))}
-            </section>
         </div>
     );
 }
