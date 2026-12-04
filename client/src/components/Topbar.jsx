@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Activity, Bell, Check, ChevronDown, LogOut, Moon, Settings as SettingsIcon, Sun, UserRound, X } from "lucide-react";
+import { Activity, Bell, Check, ChevronDown, Clock3, LogOut, Moon, Settings as SettingsIcon, Sun, UserRound, X } from "lucide-react";
 import { useTheme } from "../context/useTheme";
+import { BILLING_STATE, getBillingNotice, getCurrentPlan, getPlanById, PLANS } from "../utils/plans";
 import "../styles/topbar.css";
 
 const pageTitles = {
@@ -19,6 +20,12 @@ const pageTitles = {
     "/settings": "Settings",
     "/profile": "Profile",
 };
+
+// The profile API currently has no subscription data. Until it does, the only
+// confirmed app access is the Free tier; clicks never mutate this status.
+const currentPlanId = getCurrentPlan(null);
+const currentPlan = getPlanById(currentPlanId);
+const billingNotice = getBillingNotice(BILLING_STATE);
 
 function safeStorageValue(key, fallback) {
     try {
@@ -122,7 +129,7 @@ function Topbar({ onRequestLogout, logoutDialogOpen }) {
                     <button type="button" className={theme === "light" ? "selected" : ""} aria-pressed={theme === "light"} aria-label="Use light theme" onClick={() => setTheme("light")}><Sun size={14}/><span>Light</span></button>
                     <button type="button" className={theme === "dark" ? "selected" : ""} aria-pressed={theme === "dark"} aria-label="Use dark theme" onClick={() => setTheme("dark")}><Moon size={14}/><span>Dark</span></button>
                 </div>
-                <button className="plan-button" type="button" aria-haspopup="dialog" aria-expanded={planOpen} aria-controls="plan-details-dialog" onClick={openPlanDetails}>Free Plan</button>
+                <button className="plan-button" type="button" aria-haspopup="dialog" aria-expanded={planOpen} aria-controls="plan-details-dialog" onClick={openPlanDetails}>{currentPlan.name} Plan</button>
                 <div className="header-popover-wrap">
                     <button className="notification-button" type="button" aria-label="Notifications" aria-haspopup="dialog" aria-expanded={openPanel === "notifications"} aria-controls="notification-panel" onClick={toggleNotifications}><Bell size={17}/></button>
                     {openPanel === "notifications" && <section className="header-popover notification-panel" id="notification-panel" role="dialog" aria-label="Notifications" tabIndex="-1" ref={notificationPanelRef}>
@@ -151,11 +158,24 @@ function Topbar({ onRequestLogout, logoutDialogOpen }) {
         {planOpen && <div className="plan-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) { setPlanOpen(false); lastTriggerRef.current?.focus(); } }}>
             <section className="plan-details-dialog" id="plan-details-dialog" role="dialog" aria-modal="true" aria-labelledby="plan-dialog-title" tabIndex="-1" ref={planDialogRef} onKeyDown={handlePlanDialogKeyDown}>
                 <button type="button" className="plan-dialog-close" ref={planCloseRef} aria-label="Close plan details" onClick={() => { setPlanOpen(false); lastTriggerRef.current?.focus(); }}><X size={17}/></button>
-                <span className="plan-dialog-eyebrow">ACCOUNT PLAN</span>
-                <h2 id="plan-dialog-title">Free Plan</h2>
-                <p className="plan-dialog-current">This is the plan label currently shown in PrepMetric.</p>
-                <div className="plan-dialog-note"><strong>Plan details are not configured</strong><p>Feature limits, Pro benefits, pricing, and subscription activation are not connected in this version.</p></div>
-                <div className="plan-dialog-actions"><button type="button" className="plan-dialog-upgrade" disabled title="Subscription activation is not available">Upgrade unavailable</button><button type="button" className="plan-dialog-dismiss" onClick={() => { setPlanOpen(false); lastTriggerRef.current?.focus(); }}>Close</button></div>
+                <span className="plan-dialog-eyebrow">PLANS &amp; BILLING</span>
+                <h2 id="plan-dialog-title">Choose your PrepMetric plan</h2>
+                <p className="plan-dialog-current">Your current app access is <strong>{currentPlan.name}</strong>. Paid subscription status is not stored or managed by this version. Proposed prices are in USD; annual figures show the full year total.</p>
+                <div className="plan-comparison-grid">
+                    {PLANS.map((plan) => <article className={`plan-tier ${plan.id === currentPlanId ? "current" : "planned"}`} key={plan.id} aria-label={`${plan.name} plan`}>
+                        <div className="plan-tier-heading"><div><h3>{plan.name}</h3><p>{plan.audience}</p></div><span className={`plan-tier-badge ${plan.availability}`}>{plan.id === currentPlanId ? "Current" : "Planned"}</span></div>
+                        <div className="plan-tier-prices"><div><strong>${plan.monthlyPrice}</strong><span>/ month</span></div>{plan.annualTotal > 0 && <p>Estimated annual total: ${plan.annualTotal} for 12 months <span>(${(plan.annualTotal / 12).toFixed(2)}/month equivalent)</span></p>}</div>
+                        {plan.availability === "planned" && <p className="plan-price-disclosure">Estimate only · no checkout or charge</p>}
+                        <p className="plan-list-label">{plan.id === currentPlanId ? "Included today" : "What is available today"}</p><ul>{plan.features.map((feature) => <li key={feature}>{plan.id === currentPlanId ? <Check size={14}/> : <Clock3 size={14}/>}<span>{feature}</span></li>)}</ul>
+                        <p className="plan-list-label">Usage limits</p><ul className="plan-limit-list">{plan.limits.map((limit) => <li key={limit}><span>{limit}</span></li>)}</ul>
+                        {plan.id === currentPlanId ? <span className="plan-tier-action current"><Check size={14}/>Current plan</span> : <span className="plan-tier-action coming-soon"><Clock3 size={14}/>Coming soon</span>}
+                    </article>)}
+                </div>
+                <div className={`plan-billing-state ${billingNotice.state}`} role={billingNotice.state === "error" ? "alert" : "status"} aria-busy={billingNotice.state === "loading"}>
+                    <strong>{billingNotice.title}</strong>
+                    <p>{billingNotice.description}</p>
+                </div>
+                <div className="plan-dialog-actions"><button type="button" className="plan-dialog-dismiss" onClick={() => { setPlanOpen(false); lastTriggerRef.current?.focus(); }}>Close</button></div>
             </section>
         </div>}
     </>;
