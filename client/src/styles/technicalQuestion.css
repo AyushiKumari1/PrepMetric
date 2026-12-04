@@ -52,3 +52,111 @@
 .recommended-topic h3 { color: var(--tq-text); font-size: 9px; line-height: 1.4; font-weight: 600; margin: 0 0 3px; }.recommended-topic p { color: var(--tq-muted); font-size: 8px; line-height: 1.45; margin: 0 0 8px; }.recommended-topic button { min-height: 25px; margin-top: auto; padding: 0 8px; border: 1px solid #7043e8; border-radius: 4px; background: var(--tq-purple); color: #fff; font-size: 8px; font-weight: 550; cursor: pointer; }.recommended-topic button:hover { background: #6d3de8; }.recommended-topic button:focus-visible { outline: 2px solid var(--tq-blue); outline-offset: 2px; }
 @media (max-width: 1050px) { .technical-question-page { padding: 18px 22px 28px; }.technical-practice-card, .technical-section-card, .technical-stats-grid { max-width: 930px; }.recommended-topic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.recommended-topic:last-child { grid-column: 1 / -1; } }
 @media (max-width: 680px) { .technical-question-page { padding: 15px 13px 25px; }.technical-page-header { margin-bottom: 13px; }.technical-page-header h1 { font-size: 22px; }.technical-page-header p { font-size: 10px; }.technical-practice-card, .technical-section-card { padding: 13px; }.technical-card-header { flex-wrap: wrap; }.technical-intro-copy { flex-basis: calc(100% - 48px); }.question-count { margin-left: 46px; }.technical-options { grid-template-columns: 1fr; gap: 9px; }.technical-option select { min-height: 39px; }.technical-stats-grid, .recommended-topic-grid { grid-template-columns: 1fr; gap: 8px; }.recommended-topic:last-child { grid-column: auto; }.technical-stat-card { min-height: 72px; }.topic-item { grid-template-columns: minmax(90px, .85fr) minmax(0, 1fr); gap: 8px; min-height: 39px; }.topic-no-data { text-align: left; }.recommended-topic { min-height: 120px; } }
+
+/* Practice flow states use the page tokens above so the full interaction works in either theme. */
+.technical-question-page { font-size: 14px; }
+.technical-page-header h1 { font-size: 27px; }
+.technical-page-header p, .technical-card-header p, .technical-section-header p { font-size: 12px; }
+.technical-practice-card, .technical-section-card, .technical-stat-card { border-radius: 10px; }
+.technical-practice-card { padding: 20px 22px; }
+.technical-card-header { align-items: center; }
+.technical-label { font-size: 10px; }
+.technical-card-header h2, .technical-section-header h2 { font-size: 16px; }
+.question-count { font-size: 11px; padding: 7px 10px; }
+.technical-option > span, .technical-answer-form label { font-size: 12px; }
+.technical-option select, .technical-history-filters select { min-height: 40px; font-size: 13px; border-radius: 6px; }
+.start-technical-button, .technical-session-controls button, .technical-refresh-button, .technical-history-row > button, .technical-empty-state button { min-height: 38px; padding: 0 13px; border-radius: 6px; font-size: 12px; }
+.technical-status-message { font-size: 12px; }
+.technical-stat-card { padding: 14px; }
+.technical-stat-label { font-size: 11px; }
+.technical-stat-card strong { font-size: 22px; }
+.technical-stat-card small { font-size: 10px; }
+.technical-section-card { padding: 17px 19px; }
+.technical-section-header h2 { font-size: 15px; }
+.technical-section-header p { margin: 2px 0 0; }
+.topic-item { min-height: 52px; grid-template-columns: minmax(150px, .8fr) minmax(0, 1.5fr); }
+.topic-item > strong, .topic-no-data, .topic-practice-link { font-size: 12px; }
+.topic-no-data { text-align: left; }
+.topic-practice-link { padding: 8px 0; text-align: left; color: var(--tq-purple); background: none; border: 0; cursor: pointer; }
+.topic-progress { height: 6px; border-radius: 9px; overflow: hidden; background: var(--tq-secondary); }
+.topic-progress i { display: block; height: 100%; border-radius: inherit; background: var(--tq-purple); }
+.topic-result { display: grid; gap: 4px; color: var(--tq-muted); font-size: 11px; }
+.topic-result small { font-size: 10px; }
+.recommended-topic { padding: 14px; min-height: 150px; }
+.recommended-topic h3 { font-size: 13px; }
+.recommended-topic p { font-size: 11px; }
+.recommended-topic button { min-height: 33px; font-size: 11px; padding: 0 10px; border-radius: 5px; }
+.recommended-topic button:disabled, button:disabled { cursor: not-allowed; opacity: .65; }
+.technical-session-progress { height: 6px; margin: 15px 0 12px; overflow: hidden; border-radius: 8px; background: var(--tq-secondary); }
+.technical-session-progress span { display: block; height: 100%; background: var(--tq-purple); transition: width .2s ease; }
+.technical-question-meta { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+.technical-question-meta span, .technical-session-status { padding: 4px 8px; color: var(--tq-muted); background: var(--tq-secondary); border: 1px solid var(--tq-border); border-radius: 20px; font-size: 10px; }
+.technical-active-question { padding: 16px; border: 1px solid var(--tq-border); border-radius: 8px; background: var(--tq-secondary); }
+.technical-active-question > h3 { margin: 0 0 15px; color: var(--tq-text); font-size: 17px; line-height: 1.5; font-weight: 600; }
+.technical-answer-form { display: grid; gap: 8px; }
+.technical-answer-form textarea { width: 100%; min-height: 130px; resize: vertical; padding: 11px; color: var(--tq-text); background: var(--tq-card); border: 1px solid var(--tq-border); border-radius: 6px; font: inherit; font-size: 13px; line-height: 1.5; }
+.technical-answer-form textarea:focus-visible, .technical-history-filters select:focus-visible { outline: 2px solid var(--tq-purple); outline-offset: 2px; }
+.technical-answer-meta, .technical-session-controls, .technical-session-controls > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.technical-answer-meta > span { color: var(--tq-muted); font-size: 10px; }
+.technical-session-controls { margin-top: 12px; }
+.technical-session-controls button, .technical-refresh-button, .technical-history-row > button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; color: var(--tq-text); border: 1px solid var(--tq-border); background: var(--tq-secondary); cursor: pointer; }
+.technical-session-controls button:hover, .technical-refresh-button:hover, .technical-history-row > button:hover { border-color: var(--tq-purple); }
+.technical-session-controls .finish-session-button { color: #fff; background: var(--tq-purple); border-color: var(--tq-purple); }
+.technical-session-controls .quiet-session-button { background: transparent; }
+.technical-evaluation { display: grid; grid-template-columns: 145px minmax(0, 1fr); gap: 17px; color: var(--tq-text); }
+.technical-evaluation-score { display: grid; align-content: start; gap: 5px; padding: 12px; border: 1px solid var(--tq-border); border-radius: 7px; }
+.technical-evaluation-score strong { font-size: 26px; color: var(--tq-purple); }
+.technical-evaluation-score span, .technical-evaluation-score em, .technical-evaluation small { color: var(--tq-muted); font-size: 10px; font-style: normal; }
+.technical-evaluation h4 { margin: 0 0 4px; font-size: 12px; }
+.technical-evaluation p, .technical-evaluation li { margin: 0 0 8px; color: var(--tq-muted); font-size: 12px; line-height: 1.5; }
+.technical-evaluation ul { margin: 0; padding-left: 18px; }
+.technical-completion { display: flex; align-items: center; gap: 10px; padding: 15px 0 2px; color: #22c55e; }
+.technical-completion div { display: grid; gap: 3px; flex: 1; }
+.technical-completion strong { color: var(--tq-text); font-size: 14px; }
+.technical-completion span { color: var(--tq-muted); font-size: 11px; }
+.technical-completion button { display: inline-flex; align-items: center; gap: 5px; padding: 8px 10px; color: var(--tq-text); background: var(--tq-secondary); border: 1px solid var(--tq-border); border-radius: 5px; cursor: pointer; }
+.technical-message { display: flex; align-items: flex-start; justify-content: center; gap: 6px; margin: 12px 0 0; font-size: 11px; line-height: 1.45; }
+.technical-message.error, .technical-empty-state.error { color: #f87171; }
+.technical-message.success { color: #22c55e; }
+.technical-setup-note { margin: 8px 0 0; text-align: center; color: var(--tq-muted); font-size: 10px; }
+.technical-refresh-button { margin-left: auto; min-height: 32px; padding: 0 9px; font-size: 10px; }
+.technical-history-filters { display: flex; justify-content: flex-end; gap: 10px; margin: 0 0 10px; }
+.technical-history-filters label { display: flex; align-items: center; gap: 6px; color: var(--tq-muted); font-size: 10px; }
+.technical-history-filters select { min-height: 32px; padding: 0 7px; color: var(--tq-text); background: var(--tq-secondary); border: 1px solid var(--tq-border); }
+.technical-empty-state { display: grid; justify-items: center; gap: 6px; padding: 22px 10px; color: var(--tq-muted); text-align: center; }
+.technical-empty-state p { margin: 0; color: var(--tq-text); font-size: 12px; }
+.technical-empty-state span { font-size: 10px; }
+.technical-empty-state button { color: var(--tq-text); background: var(--tq-secondary); border: 1px solid var(--tq-border); cursor: pointer; }
+.technical-history-list { display: grid; }
+.technical-history-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--tq-border); }
+.technical-history-row:last-child { border-bottom: 0; }
+.technical-history-primary { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.technical-history-primary strong { color: var(--tq-text); font-size: 12px; }
+.technical-history-primary span, .technical-history-outcome strong { color: var(--tq-muted); font-size: 10px; }
+.technical-history-outcome { display: flex; align-items: center; gap: 10px; }
+.technical-session-status.completed { color: #22c55e; }
+.technical-session-status.in_progress { color: var(--tq-purple); }
+.technical-spinner { animation: technical-spin 1s linear infinite; }
+@keyframes technical-spin { to { transform: rotate(360deg); } }
+.technical-question-page button:focus-visible { outline: 2px solid var(--tq-blue); outline-offset: 2px; }
+:root[data-resume-theme="light"] .technical-message.error, :root[data-resume-theme="light"] .technical-empty-state.error { color: #b91c1c; }
+:root[data-resume-theme="light"] .technical-message.success, :root[data-resume-theme="light"] .technical-completion { color: #15803d; }
+:root[data-resume-theme="light"] .technical-session-status.completed { color: #15803d; }
+@media (prefers-reduced-motion: reduce) { .technical-spinner { animation: none; }.technical-session-progress span { transition: none; } }
+@media (max-width: 680px) {
+    .technical-page-header h1 { font-size: 23px; }
+    .technical-practice-card { padding: 14px; }
+    .technical-card-header p, .technical-page-header p { font-size: 11px; }
+    .topic-item { grid-template-columns: 1fr; gap: 5px; padding: 8px 0; }
+    .technical-history-filters { justify-content: stretch; flex-wrap: wrap; }
+    .technical-history-filters label { flex: 1; }
+    .technical-history-filters select { flex: 1; min-width: 0; }
+    .technical-history-row { flex-wrap: wrap; }
+    .technical-history-outcome { order: 3; flex: 1 1 100%; }
+    .technical-evaluation { grid-template-columns: 1fr; }
+    .technical-evaluation-score { grid-template-columns: auto 1fr; align-items: center; }
+    .technical-evaluation-score strong { grid-row: span 2; }
+    .technical-session-controls, .technical-session-controls > div { align-items: stretch; flex-wrap: wrap; }
+    .technical-session-controls > div { justify-content: flex-end; }
+    .technical-completion { flex-wrap: wrap; }
+}
