@@ -46,7 +46,7 @@ function MockInterviews() {
             <div className="mock-hero-copy">
                 <span className="mock-label">AI-POWERED INTERVIEW PRACTICE</span>
                 <h2>Ready for your next interview?</h2>
-                <p>Choose an interview type and start a realistic practice session tailored to your target role.</p>
+                <p>Choose an interview type to explore the practice options currently available in PrepMetric.</p>
             </div>
             <button className="start-interview-button" type="button" onClick={startRef}><Play size={15} fill="currentColor"/>Start Mock Interview</button>
         </section>
@@ -57,7 +57,7 @@ function MockInterviews() {
         </section>
 
         <section className="mock-stats-grid" aria-label="Interview performance summary">
-            <SummaryCard title="Interviews Completed" value="0" description="No completed sessions recorded" Icon={FileText} color="purple"/>
+            <SummaryCard title="Interviews Completed" value="—" description="Session history is not connected" Icon={FileText} color="purple"/>
             <SummaryCard title="Average Score" value="—" description="Available after a completed session" Icon={BarChart3} color="blue"/>
             <SummaryCard title="Last Interview" value="—" description="No completed sessions yet" Icon={Trophy} color="green"/>
         </section>

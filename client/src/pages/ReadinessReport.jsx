@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import {
     AlertCircle, ArrowDownToLine, ArrowRight, Award, BarChart3, CheckCircle2,
     Code2, FileText, Lightbulb,
-    ListChecks, MessageSquareText, RotateCcw, Target, UsersRound,
+    ListChecks, RotateCcw, Target, UsersRound,
 } from "lucide-react";
 import "../styles/readinessReport.css";
 
@@ -14,13 +14,6 @@ const categoryReadiness = [
     { label: "Skill Gap Analysis", Icon: Target, color: "amber" },
 ];
 const readinessStages = ["Beginner", "Developing", "Good", "Excellent"];
-const skillDimensions = ["Technical Knowledge", "Communication", "Problem Solving", "Leadership", "Confidence", "Resume & Profile"];
-const nextStepItems = [
-    { title: "Practice behavioral questions", description: "Work through teamwork, leadership, and communication prompts.", to: "/behavioral-question", Icon: UsersRound, color: "purple" },
-    { title: "Review technical topics", description: "Choose a topic and difficulty for technical practice.", to: "/technical-question", Icon: Code2, color: "blue" },
-    { title: "Try a mock interview", description: "Explore the available interview practice modes.", to: "/mock-interviews", Icon: MessageSquareText, color: "green" },
-    { title: "Review your resume", description: "Upload a resume to view the analysis supported by the app.", to: "/resume-analysis", Icon: FileText, color: "amber" },
-];
 
 function PanelHeading({ Icon, title, description }) {
     return <div className="readiness-panel-heading">
@@ -82,7 +75,7 @@ function ReadinessReport() {
             <section className="readiness-panel readiness-radar-panel">
                 <PanelHeading Icon={Target} title="Skill-wise Readiness Radar" description="Compare your readiness across key skill areas."/>
                 <div className="readiness-chart-placeholder">
-                    <EmptyState title="Assessment results are needed" description={`The radar will show evaluated skill scores for ${skillDimensions.join(", ")}.`} Icon={Target}/>
+                    <EmptyState title="Assessment results are needed" description="Supported skill scores will appear here when assessment data is available." Icon={Target}/>
                 </div>
             </section>
 
@@ -103,13 +96,8 @@ function ReadinessReport() {
             </section>
 
             <section className="readiness-panel readiness-next-steps">
-                <PanelHeading Icon={ListChecks} title="Next Steps" description="Suggested modules to explore; these are not assessment-generated."/>
-                <div className="readiness-steps-list">{nextStepItems.map(({ title, description, to, Icon, color }, index) => <div className="readiness-step" key={title}>
-                    <span className="readiness-step-number">{index + 1}</span>
-                    <span className={`readiness-step-icon ${color}`}><Icon size={15}/></span>
-                    <div className="readiness-step-copy"><strong>{title}</strong><p>{description}</p></div>
-                    <Link to={to} aria-label={`Open ${title}`}><ArrowRight size={15}/></Link>
-                </div>)}</div>
+                <PanelHeading Icon={ListChecks} title="Next Steps" description="Your next steps will be based on assessment results."/>
+                <EmptyState title="Assessment data is needed" description="Complete an assessment to see next steps based on your results." Icon={ListChecks}/>
             </section>
         </div>
     </div>;

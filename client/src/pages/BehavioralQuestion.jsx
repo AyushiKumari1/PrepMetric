@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import {
-    BarChart3, BookOpen, CalendarCheck, Lightbulb,
-    MessageCircle, Play, Target, Users, Wrench, ClipboardList,
+    BarChart3, BookOpen, Lightbulb,
+    Play, Target, Users, Wrench, ClipboardList,
 } from "lucide-react";
 import "../styles/behavioralQuestion.css";
 
@@ -71,7 +71,7 @@ function BehavioralQuestion() {
                     <h2>Practice real interview situations</h2>
                     <p>Answer questions about teamwork, leadership, problem-solving, communication, and workplace situations.</p>
                 </div>
-                <span className="behavioral-question-count"><MessageCircle size={14}/>10 Questions</span>
+                <span className="behavioral-question-count">Practice flow unavailable</span>
             </div>
             <div className="behavioral-options">
                 <label className="behavioral-option"><span>Difficulty</span><select value={difficulty} onChange={(event) => { setDifficulty(event.target.value); setMessage(""); }}><option>Easy</option><option>Medium</option><option>Hard</option></select></label>
@@ -82,22 +82,21 @@ function BehavioralQuestion() {
         </section>
 
         <section className="behavioral-stats-grid" aria-label="Behavioral practice metrics">
-            <MetricCard label="Questions Attempted" value="0" description="No behavioral answers recorded" Icon={BookOpen} color="purple"/>
+            <MetricCard label="Questions Attempted" value="—" description="Practice history is not connected" Icon={BookOpen} color="purple"/>
             <MetricCard label="Average Score" value="—" description="Available after evaluated answers" Icon={BarChart3} color="blue"/>
-            <MetricCard label="Interviews Completed" value="0" description="No completed sessions recorded" Icon={CalendarCheck} color="green"/>
+            <MetricCard label="Interviews Completed" value="—" description="Session history is not connected" Icon={BookOpen} color="green"/>
         </section>
 
         <section className="behavioral-section-card">
             <SectionHeading Icon={Target} title="Behavioral Skills" description="Track your performance across important behavioral areas."/>
             <div className="behavioral-skill-list">{skills.map((skill) => <div className="behavioral-skill-item" key={skill}>
                 <strong>{skill}</strong>
-                <div className="behavioral-progress" role="progressbar" aria-label={`${skill} score`} aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div style={{ width: "0%" }}/></div>
-                <span className="behavioral-no-data">Not enough data yet</span>
+                <span className="behavioral-no-data">Scores appear after evaluated practice</span>
             </div>)}</div>
         </section>
 
         <section className="behavioral-section-card">
-            <SectionHeading Icon={Lightbulb} title="Recommended Practice" description="Choose an area to set it as your interview focus."/>
+            <SectionHeading Icon={Lightbulb} title="Practice Focus Areas" description="Choose an area to set it as your interview focus."/>
             <div className="behavioral-recommendation-grid">{recommendations.map(({ topic, description, Icon, color }) => <article className="behavioral-recommendation" key={topic}>
                 <span className={`behavioral-icon-tile ${color}`}><Icon size={17}/></span>
                 <h3>{topic}</h3><p>{description}</p>

@@ -266,7 +266,10 @@ html[data-resume-theme="light"] .job-description-input::placeholder { color: #94
 .analyze-job-button:focus-visible,
 .job-clear-button:focus-visible,
 .job-retry-button:focus-visible,
-.saved-job-item summary:focus-visible {
+.saved-job-item summary:focus-visible,
+.saved-job-actions button:focus-visible,
+.saved-job-delete-confirm button:focus-visible,
+.job-list-toolbar select:focus-visible {
     outline: 2px solid #38bdf8;
     outline-offset: 3px;
 }
@@ -313,6 +316,9 @@ html[data-resume-theme="light"] .job-description-input::placeholder { color: #94
 .job-search input { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--jd-text); background: transparent; font: inherit; font-size: 11px; }
 .job-search input::placeholder { color: #7f8da2; }
 .job-search input:focus-visible { outline: 0; }
+.job-list-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 11px; color: var(--jd-muted); font-size: 10px; }
+.job-list-toolbar label { display: inline-flex; align-items: center; gap: 7px; }
+.job-list-toolbar select { min-height: 30px; padding: 0 26px 0 9px; border: 1px solid var(--jd-border); border-radius: 6px; background: var(--jd-secondary); color: var(--jd-text); font: inherit; font-size: 10px; cursor: pointer; }
 
 .saved-job-list { display: grid; gap: 9px; max-height: 650px; overflow: auto; margin-top: 13px; padding-right: 2px; }
 .saved-job-item { border: 1px solid var(--jd-border); border-radius: 8px; background: var(--jd-secondary); overflow: hidden; }
@@ -344,6 +350,16 @@ html[data-resume-theme="light"] .saved-job-mark { color: #6d3de8; background: #f
 .saved-job-skills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 11px; }
 .saved-job-skills span { padding: 4px 7px; border: 1px solid var(--jd-border); border-radius: 999px; color: var(--jd-muted); font-size: 10px; line-height: 1; }
 .saved-job-detail a { min-height: 30px; padding: 0 9px; border-radius: 6px; font-size: 10px; }
+.saved-job-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.saved-job-actions > button,
+.saved-job-delete-confirm button { min-height: 30px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 9px; border: 1px solid var(--jd-border); border-radius: 6px; background: var(--jd-secondary); color: var(--jd-text); font: inherit; font-size: 10px; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+.saved-job-actions > button:hover:not(:disabled),
+.saved-job-delete-confirm button:hover:not(:disabled) { border-color: var(--jd-purple); }
+.saved-job-actions .delete-role-button { color: var(--jd-error); }
+.saved-job-actions .delete-role-button:hover:not(:disabled) { border-color: var(--jd-error); background: color-mix(in srgb, var(--jd-error), transparent 94%); }
+.saved-job-delete-confirm { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--jd-muted); font-size: 10px; }
+.saved-job-delete-confirm .confirm-delete { border-color: color-mix(in srgb, var(--jd-error), transparent 55%); color: var(--jd-error); }
+.saved-job-actions button:disabled { opacity: .65; cursor: wait; }
 
 .job-list-status,
 .job-list-state {
@@ -390,6 +406,8 @@ html[data-resume-theme="light"] .saved-job-mark { color: #6d3de8; background: #f
     .saved-job-date { grid-column: 2; grid-row: 2; }
     .saved-job-chevron { grid-column: 3; grid-row: 1 / span 2; }
     .saved-job-detail { padding-left: 14px; }
+    .job-list-toolbar { align-items: flex-start; flex-direction: column; }
+    .saved-job-actions { align-items: flex-start; }
 }
 
 @media (prefers-reduced-motion: reduce) {

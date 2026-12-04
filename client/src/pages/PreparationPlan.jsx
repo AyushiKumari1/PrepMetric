@@ -243,7 +243,7 @@ function PreparationPlan() {
         progress?.completionPercentage ??
         (totalTasks
             ? Math.round((completedTasks / totalTasks) * 100)
-            : 0);
+            : null);
 
     const estimatedTotalMinutes =
         progress?.estimatedTotalMinutes ??
@@ -269,26 +269,24 @@ function PreparationPlan() {
     const metrics = [
         {
             label: "Tasks Completed",
-            value: completedTasks,
-            note: `Out of ${totalTasks} total tasks`,
+            value: totalTasks ? completedTasks : "—",
+            note: totalTasks ? `Out of ${totalTasks} total tasks` : "No tasks in this plan yet",
             Icon: CheckCircle2,
             color: "purple",
-            percentage: completionPercentage,
+            percentage: completionPercentage ?? 0,
         },
         {
             label: "Tasks Remaining",
-            value: remainingTasks,
-            note: "Tasks still to complete",
+            value: totalTasks ? remainingTasks : "—",
+            note: totalTasks ? "Tasks still to complete" : "No tasks in this plan yet",
             Icon: BookOpenCheck,
             color: "blue",
-            percentage: totalTasks
-                ? (remainingTasks / totalTasks) * 100
-                : 0,
+            percentage: totalTasks ? (remainingTasks / totalTasks) * 100 : 0,
         },
         {
             label: "Preparation Time",
-            value: formatMinutes(estimatedTotalMinutes),
-            note: `${formatMinutes(completedMinutes)} estimated completed`,
+            value: estimatedTotalMinutes ? formatMinutes(estimatedTotalMinutes) : "—",
+            note: estimatedTotalMinutes ? `${formatMinutes(completedMinutes)} estimated completed` : "Task time is not available",
             Icon: Clock3,
             color: "green",
             percentage: estimatedTotalMinutes
@@ -376,19 +374,19 @@ function PreparationPlan() {
                 </div>
 
                 <div className="plan-completion-summary">
-                    <strong>{completionPercentage}%</strong>
+                    <strong>{completionPercentage == null ? "—" : `${completionPercentage}%`}</strong>
                     <span>Plan Completed</span>
                 </div>
 
                 <div
                     className="plan-completion-track"
-                    role="progressbar"
-                    aria-label="Plan completion"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                    aria-valuenow={completionPercentage}
+                    role={completionPercentage == null ? undefined : "progressbar"}
+                    aria-label={completionPercentage == null ? undefined : "Plan completion"}
+                    aria-valuemin={completionPercentage == null ? undefined : "0"}
+                    aria-valuemax={completionPercentage == null ? undefined : "100"}
+                    aria-valuenow={completionPercentage ?? undefined}
                 >
-                    <span style={{ width: `${completionPercentage}%` }} />
+                    <span style={{ width: `${completionPercentage ?? 0}%` }} />
                 </div>
             </section>
 

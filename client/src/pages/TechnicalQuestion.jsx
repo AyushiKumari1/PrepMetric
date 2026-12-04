@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import {
-    BarChart3, CheckCircle2, Code2, Database,
+    BarChart3, Code2, Database,
     Lightbulb, Network, Play, Server, Target, FileText,
 } from "lucide-react";
 import "../styles/technicalQuestion.css";
@@ -57,7 +57,7 @@ function TechnicalQuestion() {
                     <h2>Test your technical knowledge</h2>
                     <p>Answer technical questions and improve your understanding of important concepts.</p>
                 </div>
-                <span className="question-count"><FileText size={14}/>10 Questions</span>
+                <span className="question-count">Practice flow unavailable</span>
             </div>
 
             <div className="technical-options">
@@ -70,18 +70,18 @@ function TechnicalQuestion() {
         </section>
 
         <section className="technical-stats-grid" aria-label="Technical practice metrics">
-            <MetricCard label="Questions Attempted" value="0" description="No questions answered yet" Icon={FileText} color="purple"/>
+            <MetricCard label="Questions Attempted" value="—" description="Practice history is not connected" Icon={FileText} color="purple"/>
             <MetricCard label="Average Score" value="—" description="Available after evaluated answers" Icon={BarChart3} color="blue"/>
-            <MetricCard label="Correct Answers" value="0" description="No evaluated answers yet" Icon={CheckCircle2} color="green"/>
+            <MetricCard label="Correct Answers" value="—" description="Evaluation history is not connected" Icon={FileText} color="green"/>
         </section>
 
         <section className="technical-section-card">
             <div className="technical-section-header"><span className="technical-section-icon target"><Target size={17}/></span><div><h2>Topic Accuracy</h2><p>See how well you perform in different technical topics.</p></div></div>
-            <div className="topic-list">{topics.slice(1).map((item) => <div className="topic-item" key={item}><strong>{item}</strong><div className="topic-progress" role="progressbar" aria-label={`${item} accuracy`} aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div style={{ width: "0%" }}/></div><span className="topic-no-data">Not enough data yet</span></div>)}</div>
+            <div className="topic-list">{topics.slice(1).map((item) => <div className="topic-item" key={item}><strong>{item}</strong><span className="topic-no-data">Not available until practice history is connected</span></div>)}</div>
         </section>
 
         <section className="technical-section-card recommended-section">
-            <div className="technical-section-header"><span className="technical-section-icon idea"><Lightbulb size={17}/></span><div><h2>Recommended Practice</h2><p>Focus on these topics to build your technical readiness.</p></div></div>
+            <div className="technical-section-header"><span className="technical-section-icon idea"><Lightbulb size={17}/></span><div><h2>Practice Topics</h2><p>Explore these topics when the practice session feature is available.</p></div></div>
             <div className="recommended-topic-grid">{recommendations.map((item) => <RecommendationCard key={item.topic} {...item} onSelect={selectRecommendedTopic}/>)}</div>
         </section>
     </div>;

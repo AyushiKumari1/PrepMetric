@@ -72,11 +72,8 @@ html[data-resume-theme="light"] .behavioral-icon-tile.amber { color: #b77908; ba
 .behavioral-section-header h2 { margin: 0 0 3px; color: var(--behavioral-text); font-size: 16px; font-weight: 620; }
 .behavioral-section-header p { margin: 0; color: var(--behavioral-muted); font-size: 11px; line-height: 1.45; }
 .behavioral-skill-list { display: grid; }
-.behavioral-skill-item { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(160px, 2fr) minmax(125px, .7fr); align-items: center; gap: 16px; min-height: 40px; border-top: 1px solid var(--behavioral-border); }
+.behavioral-skill-item { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr); align-items: center; gap: 16px; min-height: 40px; border-top: 1px solid var(--behavioral-border); }
 .behavioral-skill-item strong { color: var(--behavioral-text); font-size: 12px; font-weight: 520; }
-.behavioral-progress { height: 7px; overflow: hidden; border-radius: 99px; background: #1b2739; }
-html[data-resume-theme="light"] .behavioral-progress { background: #e8edf4; }
-.behavioral-progress div { height: 100%; border-radius: inherit; background: var(--behavioral-purple); }
 .behavioral-no-data { color: var(--behavioral-muted); font-size: 11px; text-align: right; }
 .behavioral-recommendation-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .behavioral-recommendation { display: flex; flex-direction: column; align-items: flex-start; min-height: 174px; padding: 14px; border: 1px solid var(--behavioral-border); border-radius: 8px; background: var(--behavioral-surface); }
@@ -106,14 +103,13 @@ html[data-resume-theme="light"] .behavioral-progress { background: #e8edf4; }
     .behavioral-options, .behavioral-stats-grid, .behavioral-recommendation-grid { grid-template-columns: 1fr; }
     .behavioral-stats-grid { gap: 10px; }
     .behavioral-stat-card { min-height: 88px; }
-    .behavioral-skill-item { grid-template-columns: minmax(100px, 1fr) minmax(75px, 1fr); gap: 8px; padding: 9px 0; }
-    .behavioral-progress { grid-column: 1; grid-row: 2; }
-    .behavioral-no-data { grid-column: 2; grid-row: 2; }
+    .behavioral-skill-item { grid-template-columns: minmax(100px, 1fr) minmax(0, 1.5fr); gap: 8px; padding: 9px 0; }
+    .behavioral-no-data { text-align: right; }
     .behavioral-recommendation { min-height: 0; }
     .star-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 420px) {
     .star-grid { grid-template-columns: 1fr; }
     .behavioral-skill-item { grid-template-columns: 1fr; }
-    .behavioral-progress, .behavioral-no-data { grid-column: 1; grid-row: auto; text-align: left; }
+    .behavioral-no-data { grid-column: 1; grid-row: auto; text-align: left; }
 }

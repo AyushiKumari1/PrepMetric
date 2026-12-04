@@ -5,10 +5,12 @@ import {
     BriefcaseBusiness,
     Building2,
     ChevronDown,
+    Edit3,
     FileText,
     LoaderCircle,
     Search,
     Save,
+    Trash2,
     X,
 } from "lucide-react";
 import api from "../services/api";
@@ -30,6 +32,11 @@ function JobDescription() {
     const [description, setDescription] = useState("");
     const [jobDescriptions, setJobDescriptions] = useState([]);
     const [search, setSearch] = useState("");
+    const [sortOrder, setSortOrder] = useState("newest");
+    const [editingId, setEditingId] = useState(null);
+    const [deletingId, setDeletingId] = useState(null);
+    const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+    const [listMessage, setListMessage] = useState(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState(null);
@@ -55,16 +62,33 @@ function JobDescription() {
 
     const filteredJobs = useMemo(() => {
         const query = search.trim().toLowerCase();
-        if (!query) return jobDescriptions;
-        return jobDescriptions.filter((job) => [job.title, job.company, job.description]
-            .some((value) => typeof value === "string" && value.toLowerCase().includes(query)));
-    }, [jobDescriptions, search]);
+        const matchingJobs = query
+            ? jobDescriptions.filter((job) => [job.title, job.company, job.description]
+                .some((value) => typeof value === "string" && value.toLowerCase().includes(query)))
+            : [...jobDescriptions];
+        return matchingJobs.sort((a, b) => {
+            if (sortOrder === "title") return (a.title || "").localeCompare(b.title || "");
+            const dateA = new Date(a.createdAt || 0).getTime();
+            const dateB = new Date(b.createdAt || 0).getTime();
+            return sortOrder === "oldest" ? dateA - dateB : dateB - dateA;
+        });
+    }, [jobDescriptions, search, sortOrder]);
 
     const clearForm = () => {
         setTitle("");
         setCompany("");
         setDescription("");
+        setEditingId(null);
         setMessage(null);
+    };
+
+    const handleEdit = (job) => {
+        setTitle(job.title || "");
+        setCompany(job.company || "");
+        setDescription(job.description || "");
+        setEditingId(job._id);
+        setMessage(null);
+        document.getElementById("job-title")?.focus();
     };
 
     const handleSave = async (event) => {
@@ -81,23 +105,30 @@ function JobDescription() {
 
         setSaving(true);
         setMessage(null);
+        const wasEditing = Boolean(editingId);
         try {
-            const response = await api.post("/api/job-descriptions", {
+            const payload = {
                 title: cleanTitle,
                 company: cleanCompany,
                 description: cleanDescription,
-            });
+            };
+            const response = editingId
+                ? await api.put(`/api/job-descriptions/${encodeURIComponent(editingId)}`, payload)
+                : await api.post("/api/job-descriptions", payload);
 
             if (response.data.jobDescription) {
-                setJobDescriptions((current) => [response.data.jobDescription, ...current]);
+                setJobDescriptions((current) => editingId
+                    ? current.map((job) => job._id === editingId ? response.data.jobDescription : job)
+                    : [response.data.jobDescription, ...current]);
                 setLoadError("");
             } else {
                 await loadJobDescriptions();
             }
-            setMessage({ type: "success", text: response.data.message || "Job description saved." });
+            setMessage({ type: "success", text: response.data.message || (wasEditing ? "Job description updated." : "Job description saved.") });
             setTitle("");
             setCompany("");
             setDescription("");
+            setEditingId(null);
         } catch (error) {
             setMessage({
                 type: "error",
@@ -105,6 +136,26 @@ function JobDescription() {
             });
         } finally {
             setSaving(false);
+        }
+    };
+
+    const handleDelete = async (jobId) => {
+        if (deletingId) return;
+        setDeletingId(jobId);
+        setListMessage(null);
+        try {
+            const response = await api.delete(`/api/job-descriptions/${encodeURIComponent(jobId)}`);
+            setJobDescriptions((current) => current.filter((job) => job._id !== jobId));
+            if (editingId === jobId) clearForm();
+            setConfirmDeleteId(null);
+            setListMessage({ type: "success", text: response.data.message || "Saved role deleted." });
+        } catch (error) {
+            setListMessage({
+                type: "error",
+                text: error.response?.data?.message || "The saved role could not be deleted. Please try again.",
+            });
+        } finally {
+            setDeletingId(null);
         }
     };
 
@@ -126,8 +177,8 @@ function JobDescription() {
                     <div className="job-section-heading">
                         <span className="job-form-icon"><FileText size={19} aria-hidden="true" /></span>
                         <div>
-                            <h2 id="job-form-title">Add a target role</h2>
-                            <p>Paste the job requirements so you can compare them with your resume.</p>
+                            <h2 id="job-form-title">{editingId ? "Edit target role" : "Add a target role"}</h2>
+                            <p>{editingId ? "Update the saved role details and requirements." : "Paste the job requirements so you can compare them with your resume."}</p>
                         </div>
                     </div>
 
@@ -185,9 +236,10 @@ function JobDescription() {
                         <div className="job-form-footer">
                             <span className="job-required-note">Title and description are required.</span>
                             <div className="job-form-actions">
-                                {(title || company || description) && <button type="button" className="job-clear-button" onClick={clearForm} disabled={saving}><X size={15} aria-hidden="true" /> Clear</button>}
+                                {editingId && <button type="button" className="job-clear-button" onClick={clearForm} disabled={saving}><X size={15} aria-hidden="true" /> Cancel edit</button>}
+                                {!editingId && (title || company || description) && <button type="button" className="job-clear-button" onClick={clearForm} disabled={saving}><X size={15} aria-hidden="true" /> Clear</button>}
                                 <button type="submit" className="analyze-job-button" disabled={saving}>
-                                    {saving ? <><LoaderCircle className="job-spinner" size={16} aria-hidden="true" /> Saving role…</> : <><Save size={16} aria-hidden="true" /> Save Job Description</>}
+                                    {saving ? <><LoaderCircle className="job-spinner" size={16} aria-hidden="true" /> {editingId ? "Updating role…" : "Saving role…"}</> : <><Save size={16} aria-hidden="true" /> {editingId ? "Save Changes" : "Save Job Description"}</>}
                                 </button>
                             </div>
                         </div>
@@ -209,6 +261,19 @@ function JobDescription() {
                         <Search size={16} aria-hidden="true" />
                         <input id="saved-job-search" type="search" placeholder="Search title, company, or description" value={search} onChange={(event) => setSearch(event.target.value)} />
                     </label>
+
+                    {!loading && !loadError && <div className="job-list-toolbar">
+                        <span>{filteredJobs.length} shown · {jobDescriptions.length} total</span>
+                        <label htmlFor="saved-job-sort">Sort
+                            <select id="saved-job-sort" value={sortOrder} onChange={(event) => setSortOrder(event.target.value)}>
+                                <option value="newest">Newest first</option>
+                                <option value="oldest">Oldest first</option>
+                                <option value="title">Title A–Z</option>
+                            </select>
+                        </label>
+                    </div>}
+
+                    {listMessage && <p className={`job-form-message ${listMessage.type}`} role={listMessage.type === "error" ? "alert" : "status"}>{listMessage.text}</p>}
 
                     {loading && <div className="job-list-status" role="status"><LoaderCircle className="job-spinner" size={18} aria-hidden="true" /> Loading saved roles…</div>}
 
@@ -253,6 +318,14 @@ function JobDescription() {
                                             <p>{preview || "No description was saved for this role."}</p>
                                             {skills.length > 0 && <div className="saved-job-skills" aria-label="Skills detected in this job description">{skills.slice(0, 6).map((skill) => <span key={skill}>{skill}</span>)}{skills.length > 6 && <span>+{skills.length - 6}</span>}</div>}
                                             <Link to={`/skill-gap-analysis?jobId=${encodeURIComponent(job._id)}`}>Use this role in Skill Gap Analysis <ArrowUpRight size={14} aria-hidden="true" /></Link>
+                                            <div className="saved-job-actions">
+                                                <button type="button" onClick={() => handleEdit(job)}><Edit3 size={14} aria-hidden="true"/>Edit role</button>
+                                                {confirmDeleteId === job._id ? <div className="saved-job-delete-confirm" role="group" aria-label={`Confirm deleting ${job.title || "saved role"}`}>
+                                                    <span>Delete this role?</span>
+                                                    <button type="button" className="confirm-delete" disabled={deletingId === job._id} onClick={() => handleDelete(job._id)}>{deletingId === job._id ? "Deleting…" : "Delete"}</button>
+                                                    <button type="button" disabled={deletingId === job._id} onClick={() => setConfirmDeleteId(null)}>Cancel</button>
+                                                </div> : <button type="button" className="delete-role-button" onClick={() => setConfirmDeleteId(job._id)}><Trash2 size={14} aria-hidden="true"/>Delete</button>}
+                                            </div>
                                         </div>
                                     </details>
                                 );
