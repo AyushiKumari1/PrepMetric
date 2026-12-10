@@ -103,6 +103,9 @@
 .resume-pending .upload-icon { margin-bottom: 10px; }
 .resume-pending p, .resume-summary-result > p { color: var(--ra-muted); font-size: 12px; line-height: 1.65; }
 .resume-results-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; max-width: 1100px; margin: 0 auto 17px; align-items: start; }
+.analysis-method-banner { grid-column: 1 / -1; margin: 0; padding: 10px 13px; border: 1px solid var(--ra-border); border-radius: 8px; color: var(--ra-muted); background: var(--ra-card); font-size: 11px; line-height: 1.5; }
+.analysis-method-banner.ai { border-color: color-mix(in srgb, #8b5cf6, var(--ra-border) 50%); }
+.analysis-method-banner.local { border-color: color-mix(in srgb, #f59e0b, var(--ra-border) 45%); }
 .resume-results-grid .insight-card { min-height: 0; }
 .resume-results-grid .insight-card h2 { display: flex; align-items: center; gap: 8px; }
 .resume-results-grid .insight-card:first-child h2 svg { color: var(--ra-green); }

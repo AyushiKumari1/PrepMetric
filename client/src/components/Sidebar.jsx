@@ -1,34 +1,53 @@
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { useState } from "react";
-import { Activity, BarChart3, BookOpen, BriefcaseBusiness, FileText, Gauge, LayoutDashboard, ListChecks, LogOut, MessageSquare, Settings as SettingsIcon, Target, UserRound } from "lucide-react";
+import { Activity, BarChart3, BookOpen, BriefcaseBusiness, Building2, FileText, Gauge, LayoutDashboard, ListChecks, LogOut, Menu, MessageSquare, Settings as SettingsIcon, Target, UserRound, X } from "lucide-react";
 
 const sections = [
-    { title: "OVERVIEW", links: [["Dashboard", "/dashboard", LayoutDashboard]] },
-    { title: "PREPARATION", links: [["Resume Analysis", "/resume-analysis", FileText], ["Job Description", "/job-description", BriefcaseBusiness], ["Skill Gap Analysis", "/skill-gap-analysis", Target], ["Mock Interviews", "/mock-interviews", MessageSquare], ["Technical Question", "/technical-question", BookOpen], ["Behavioral Question", "/behavioral-question", Activity], ["Progress Tracking", "/progress-tracking", BarChart3], ["Performance", "/performance", Gauge], ["Readiness Report", "/readiness-report", ListChecks]] },
-    { title: "PREPARATION PLAN", links: [["Preparation Plan", "/preparation-plan", ListChecks]] },
+    { title: "WORKSPACE", links: [["Dashboard", "/dashboard", LayoutDashboard], ["Performance", "/performance", Gauge], ["Readiness Report", "/readiness-report", ListChecks]] },
+    { title: "CAREER PREPARATION", links: [["Resume Analysis", "/resume-analysis", FileText], ["Job Description", "/job-description", BriefcaseBusiness], ["Skill Gap Analysis", "/skill-gap-analysis", Target], ["Preparation Plan", "/preparation-plan", ListChecks], ["Company Preparation", "/company-preparation", Building2]] },
+    { title: "PRACTICE", links: [["Technical Practice", "/technical-question", BookOpen], ["Mock Interviews", "/mock-interviews", MessageSquare], ["Behavioral Practice", "/behavioral-question", Activity], ["Progress Tracking", "/progress-tracking", BarChart3]] },
 ];
 
-function Sidebar({ onRequestLogout }) {
-    const location = useLocation();
-    const redesignedPage = ["/resume-analysis", "/dashboard", "/job-description", "/skill-gap-analysis", "/mock-interviews", "/technical-question", "/behavioral-question", "/progress-tracking", "/performance", "/readiness-report", "/preparation-plan", "/settings", "/profile"].includes(location.pathname);
+function readAccountValue(key, fallback) {
+    try { return localStorage.getItem(key)?.trim() || fallback; } catch { return fallback; }
+}
+
+function Sidebar({ onRequestLogout, collapsed }) {
     const [mobileOpen, setMobileOpen] = useState(false);
+    const username = readAccountValue("username", "Your account");
+    const email = readAccountValue("email", "");
+    const initial = username.charAt(0).toUpperCase() || "P";
+
+    const closeMobile = () => setMobileOpen(false);
+    const renderLink = ([label, to, Icon]) => <NavLink key={to} to={to} end title={collapsed ? label : undefined} aria-label={collapsed ? label : undefined} onClick={closeMobile} className={({ isActive }) => `pm-sidebar-link${isActive ? " active" : ""}`}><Icon size={18} aria-hidden="true"/><span className="pm-sidebar-label">{label}</span></NavLink>;
+
     return <>
-        {redesignedPage && <button type="button" className={`resume-nav-backdrop ${mobileOpen ? "open" : ""}`} aria-label="Close navigation" onClick={() => setMobileOpen(false)}/>}
-        {redesignedPage && <button type="button" className="resume-mobile-menu" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><span/><span/><span/></button>}
-        <aside className={`sidebar ${redesignedPage ? "resume-sidebar" : ""} ${mobileOpen ? "mobile-open" : ""}`}>
-        <div className="sidebar-logo"><span className="sidebar-brand-mark"><Activity size={17}/></span><span>Prep<span>Metric</span></span></div>
-        <nav className="sidebar-navigation" aria-label="Main navigation">
-            {sections.map((section) => <div className="sidebar-section" key={section.title}>
-                <p className="sidebar-title">{section.title}</p>
-                {section.links.map(([label, to, Icon]) => <NavLink key={to} to={to} end onClick={() => setMobileOpen(false)} className={({ isActive }) => `sidebar-item ${isActive ? "active" : ""}`}><Icon size={16}/><span>{label}</span></NavLink>)}
-            </div>)}
-            <div className="sidebar-section">
-                <p className="sidebar-title">ACCOUNT</p>
-                <NavLink to="/profile" end onClick={() => setMobileOpen(false)} className={({ isActive }) => `sidebar-item ${isActive ? "active" : ""}`}><UserRound size={16}/><span>Profile</span></NavLink>
-                <NavLink to="/settings" end onClick={() => setMobileOpen(false)} className={({ isActive }) => `sidebar-item ${isActive ? "active" : ""}`}><SettingsIcon size={16}/><span>Settings</span></NavLink>
-                <button type="button" onClick={onRequestLogout} className="sidebar-item sidebar-logout"><LogOut size={16}/><span>Logout</span></button>
+        <button type="button" className={`pm-sidebar-backdrop${mobileOpen ? " open" : ""}`} aria-label="Close navigation" tabIndex={mobileOpen ? 0 : -1} onClick={closeMobile}/>
+        <button type="button" className="pm-mobile-toggle" aria-label={mobileOpen ? "Close navigation" : "Open navigation"} aria-expanded={mobileOpen} onClick={() => setMobileOpen((open) => !open)}>{mobileOpen ? <X size={19}/> : <Menu size={19}/>}</button>
+        <aside className={`pm-sidebar${collapsed ? " is-collapsed" : ""}${mobileOpen ? " is-mobile-open" : ""}`} aria-label="Application sidebar">
+            <div className="pm-sidebar-brand">
+                <span className="pm-brand-mark" aria-hidden="true"><Activity size={19}/></span>
+                <span className="pm-brand-copy"><strong>PrepMetric</strong><small>Career Intelligence</small></span>
             </div>
-        </nav>
+
+            <nav className="pm-sidebar-navigation" aria-label="Main navigation">
+                {sections.map((section) => <section className="pm-sidebar-section" key={section.title} aria-label={section.title}>
+                    <h2 className="pm-sidebar-section-title">{section.title}</h2>
+                    <div className="pm-sidebar-links">{section.links.map(renderLink)}</div>
+                </section>)}
+            </nav>
+
+            <footer className="pm-sidebar-footer">
+                <div className="pm-sidebar-account-links">
+                    {renderLink(["Profile", "/profile", UserRound])}
+                    {renderLink(["Settings", "/settings", SettingsIcon])}
+                </div>
+                <div className="pm-account-summary">
+                    <span className="pm-account-avatar" aria-hidden="true">{initial}</span>
+                    <span className="pm-account-copy"><strong>{username}</strong>{email && <small>{email}</small>}</span>
+                    <button type="button" className="pm-logout-button" title="Log out" aria-label="Log out" onClick={(event) => { closeMobile(); onRequestLogout(event); }}><LogOut size={17}/></button>
+                </div>
+            </footer>
         </aside>
     </>;
 }

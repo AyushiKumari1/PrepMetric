@@ -4,11 +4,20 @@ import { AlertCircle, FileText, LoaderCircle, Target } from "lucide-react";
 import api from "../services/api";
 import "../styles/skillGapAnalysis.css";
 
+function getSavedResumeId() {
+    try {
+        return localStorage.getItem("resumeId") || "";
+    } catch {
+        return "";
+    }
+}
+
 function SkillGapAnalysis() {
     const [searchParams] = useSearchParams();
     const requestedJobId = searchParams.get("jobId") || "";
     const [jobDescriptions, setJobDescriptions] = useState([]);
     const [selectedJobId, setSelectedJobId] = useState("");
+    const [resumeId] = useState(getSavedResumeId);
     const [result, setResult] = useState(null);
     const [loadingJobs, setLoadingJobs] = useState(true);
     const [analyzing, setAnalyzing] = useState(false);
@@ -39,8 +48,6 @@ function SkillGapAnalysis() {
     }, [loadJobDescriptions]);
 
     const handleAnalyze = async () => {
-        const resumeId = localStorage.getItem("resumeId");
-
         if (!resumeId) {
             setMessage(
                 "Please upload your resume successfully from Resume Analysis first."
@@ -176,6 +183,11 @@ function SkillGapAnalysis() {
                 >
                     {analyzing ? <><LoaderCircle className="skill-button-spinner" size={17}/>Analyzing skills...</> : "Analyze Skill Gaps"}
                 </button>
+
+                {!loadingJobs && selectedJobId && !resumeId && <div className="skill-prerequisite" role="status">
+                    <div><strong>Your target role is selected.</strong><p>Upload and analyze a resume before comparing it with this role.</p></div>
+                    <Link to="/resume-analysis">Go to Resume Analysis</Link>
+                </div>}
 
                 {loadError && <div className="skill-alert" role="alert"><AlertCircle size={17}/><div><strong>Could not load job descriptions.</strong><p>{loadError}</p></div><button type="button" onClick={loadJobDescriptions} disabled={loadingJobs}>Retry</button></div>}
                 {message && <div className={`skill-alert ${result ? "success" : ""}`} role="status"><AlertCircle size={17}/><p>{message}</p></div>}

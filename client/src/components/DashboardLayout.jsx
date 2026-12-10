@@ -12,6 +12,9 @@ function DashboardLayout() {
     const [logoutOpen, setLogoutOpen] = useState(false);
     const [logoutPending, setLogoutPending] = useState(false);
     const [logoutError, setLogoutError] = useState("");
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+        try { return localStorage.getItem("prepmetric-sidebar-collapsed") === "true"; } catch { return false; }
+    });
     const logoutTriggerRef = useRef(null);
     let token = null;
     try {
@@ -67,6 +70,12 @@ function DashboardLayout() {
         setLogoutOpen(true);
     };
 
+    const toggleSidebar = () => setSidebarCollapsed((current) => {
+        const next = !current;
+        try { localStorage.setItem("prepmetric-sidebar-collapsed", String(next)); } catch { /* Keep the current layout for this session. */ }
+        return next;
+    });
+
     const confirmLogout = () => {
         if (logoutPending) return;
         setLogoutPending(true);
@@ -86,13 +95,13 @@ function DashboardLayout() {
 
     return (
         <>
-        <div className="app-layout" inert={logoutOpen}>
+        <div className="app-layout" style={{ "--sidebar-width": sidebarCollapsed ? "76px" : "260px" }} inert={logoutOpen}>
 
-            <Sidebar onRequestLogout={requestLogout} />
+            <Sidebar onRequestLogout={requestLogout} collapsed={sidebarCollapsed} />
 
             <div className="main-area">
 
-                <Topbar onRequestLogout={requestLogout} logoutDialogOpen={logoutOpen} />
+                <Topbar onRequestLogout={requestLogout} logoutDialogOpen={logoutOpen} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={toggleSidebar} />
 
                 <main className="page-content">
                     <Outlet />

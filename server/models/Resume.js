@@ -29,6 +29,8 @@ const resumeSchema = new mongoose.Schema({
 
     analysis: {
         status: { type: String, enum: ["pending", "completed", "failed"], default: "pending" },
+        analysisMethod: { type: String, enum: ["gemini", "local_rules"], default: null },
+        fallbackReason: { type: String, enum: ["provider_not_configured", "provider_unavailable", null], default: null },
         resumeScore: { type: Number, min: 0, max: 100, default: null },
         scoringMethod: { type: String, default: "" },
         scoreBreakdown: [{

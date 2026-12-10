@@ -1,24 +1,13 @@
 const mongoose = require("mongoose");
 const JobDescription = require("../models/JobDescription");
 const { extractRequiredSkills } = require("../services/gemini.service");
+const { readJobDescriptionInput } = require("../services/jobDescription.helpers");
 
 const createJobDescription = async(req, res) => {
     try {
-        const title = typeof req.body.title === "string" ? req.body.title.trim() : "";
-        const company = typeof req.body.company === "string" ? req.body.company.trim() : "";
-        const description = typeof req.body.description === "string" ? req.body.description.trim() : "";
-
-        if (!title || !description) {
-            return res.status(400).json({ message: "Job title and description are required" });
-        }
-
-        if (title.length > 200 || company.length > 200) {
-            return res.status(400).json({ message: "Title or company name is too long" });
-        }
-
-        if (description.length > 50000) {
-            return res.status(400).json({ message: "Job description must be 50,000 characters or fewer" });
-        }
+        const parsed = readJobDescriptionInput(req.body);
+        if (parsed.error) return res.status(400).json({ message: parsed.error });
+        const { title, company, description } = parsed.value;
 
         const requiredSkills = await extractRequiredSkills(description);
 
@@ -93,18 +82,9 @@ const updateJobDescription = async(req, res) => {
             return res.status(400).json({ message: "Invalid job description ID" });
         }
 
-        const title = typeof req.body.title === "string" ? req.body.title.trim() : "";
-        const company = typeof req.body.company === "string" ? req.body.company.trim() : "";
-        const description = typeof req.body.description === "string" ? req.body.description.trim() : "";
-        if (!title || !description) {
-            return res.status(400).json({ message: "Job title and description are required" });
-        }
-        if (title.length > 200 || company.length > 200) {
-            return res.status(400).json({ message: "Title or company name is too long" });
-        }
-        if (description.length > 50000) {
-            return res.status(400).json({ message: "Job description must be 50,000 characters or fewer" });
-        }
+        const parsed = readJobDescriptionInput(req.body);
+        if (parsed.error) return res.status(400).json({ message: parsed.error });
+        const { title, company, description } = parsed.value;
 
         const jobDescription = await JobDescription.findOne({ _id: id, userId: req.user.userId });
         if (!jobDescription) {

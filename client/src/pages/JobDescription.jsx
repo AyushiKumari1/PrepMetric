@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
     ArrowUpRight,
@@ -14,9 +14,8 @@ import {
     X,
 } from "lucide-react";
 import api from "../services/api";
+import { filterAndSortJobDescriptions, getSkillGapAnalysisUrl, loadSavedJobDescriptions, MAX_JOB_DESCRIPTION_LENGTH, persistJobDescription, removeSavedJobDescription, validateJobDescriptionInput } from "../utils/jobDescriptions.js";
 import "../styles/jobDescription.css";
-
-const MAX_DESCRIPTION_LENGTH = 50000;
 
 function formatDate(value) {
     if (!value) return "Date unavailable";
@@ -41,14 +40,15 @@ function JobDescription() {
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState(null);
     const [loadError, setLoadError] = useState("");
+    const [fieldErrors, setFieldErrors] = useState({});
+    const submitLockRef = useRef(false);
+    const deleteLockRef = useRef(false);
 
     const loadJobDescriptions = useCallback(async () => {
         setLoading(true);
         setLoadError("");
         try {
-            const response = await api.get("/api/job-descriptions");
-            const saved = response.data.jobDescriptions;
-            setJobDescriptions(Array.isArray(saved) ? saved : []);
+            setJobDescriptions(await loadSavedJobDescriptions(api));
         } catch (error) {
             setLoadError(error.response?.data?.message || "Saved roles could not be loaded. Check your connection and retry.");
         } finally {
@@ -61,17 +61,7 @@ function JobDescription() {
     }, [loadJobDescriptions]);
 
     const filteredJobs = useMemo(() => {
-        const query = search.trim().toLowerCase();
-        const matchingJobs = query
-            ? jobDescriptions.filter((job) => [job.title, job.company, job.description]
-                .some((value) => typeof value === "string" && value.toLowerCase().includes(query)))
-            : [...jobDescriptions];
-        return matchingJobs.sort((a, b) => {
-            if (sortOrder === "title") return (a.title || "").localeCompare(b.title || "");
-            const dateA = new Date(a.createdAt || 0).getTime();
-            const dateB = new Date(b.createdAt || 0).getTime();
-            return sortOrder === "oldest" ? dateA - dateB : dateB - dateA;
-        });
+        return filterAndSortJobDescriptions(jobDescriptions, search, sortOrder);
     }, [jobDescriptions, search, sortOrder]);
 
     const clearForm = () => {
@@ -80,6 +70,17 @@ function JobDescription() {
         setDescription("");
         setEditingId(null);
         setMessage(null);
+        setFieldErrors({});
+    };
+
+    const clearFieldError = (field) => {
+        setFieldErrors((current) => {
+            if (!current[field]) return current;
+            const next = { ...current };
+            delete next[field];
+            return next;
+        });
+        setMessage((current) => current?.type === "error" ? null : current);
     };
 
     const handleEdit = (job) => {
@@ -88,33 +89,29 @@ function JobDescription() {
         setDescription(job.description || "");
         setEditingId(job._id);
         setMessage(null);
+        setFieldErrors({});
         document.getElementById("job-title")?.focus();
     };
 
     const handleSave = async (event) => {
         event.preventDefault();
-        if (saving) return;
+        if (submitLockRef.current) return;
 
-        const cleanTitle = title.trim();
-        const cleanCompany = company.trim();
-        const cleanDescription = description.trim();
-        if (!cleanTitle || !cleanDescription) {
-            setMessage({ type: "error", text: "Enter a job title and paste the job description before saving." });
+        const validation = validateJobDescriptionInput({ title, company, description });
+        setFieldErrors(validation.errors);
+        if (!validation.valid) {
+            const firstInvalidField = Object.keys(validation.errors)[0];
+            setMessage({ type: "error", text: validation.errors[firstInvalidField] });
+            document.getElementById(firstInvalidField === "company" ? "company-name" : firstInvalidField === "description" ? "job-description" : "job-title")?.focus();
             return;
         }
 
+        submitLockRef.current = true;
         setSaving(true);
         setMessage(null);
         const wasEditing = Boolean(editingId);
         try {
-            const payload = {
-                title: cleanTitle,
-                company: cleanCompany,
-                description: cleanDescription,
-            };
-            const response = editingId
-                ? await api.put(`/api/job-descriptions/${encodeURIComponent(editingId)}`, payload)
-                : await api.post("/api/job-descriptions", payload);
+            const response = await persistJobDescription(api, { id: editingId, title, company, description });
 
             if (response.data.jobDescription) {
                 setJobDescriptions((current) => editingId
@@ -136,15 +133,17 @@ function JobDescription() {
             });
         } finally {
             setSaving(false);
+            submitLockRef.current = false;
         }
     };
 
     const handleDelete = async (jobId) => {
-        if (deletingId) return;
+        if (deleteLockRef.current) return;
+        deleteLockRef.current = true;
         setDeletingId(jobId);
         setListMessage(null);
         try {
-            const response = await api.delete(`/api/job-descriptions/${encodeURIComponent(jobId)}`);
+            const response = await removeSavedJobDescription(api, jobId);
             setJobDescriptions((current) => current.filter((job) => job._id !== jobId));
             if (editingId === jobId) clearForm();
             setConfirmDeleteId(null);
@@ -155,6 +154,7 @@ function JobDescription() {
                 text: error.response?.data?.message || "The saved role could not be deleted. Please try again.",
             });
         } finally {
+            deleteLockRef.current = false;
             setDeletingId(null);
         }
     };
@@ -182,7 +182,7 @@ function JobDescription() {
                         </div>
                     </div>
 
-                    <form onSubmit={handleSave}>
+                    <form onSubmit={handleSave} noValidate>
                         <div className="job-fields-row">
                             <div className="job-field">
                                 <label htmlFor="job-title">Job title <span>Required</span></label>
@@ -192,11 +192,14 @@ function JobDescription() {
                                     className="job-description-input"
                                     placeholder="e.g. Junior Software Developer"
                                     value={title}
-                                    onChange={(event) => setTitle(event.target.value)}
+                                    onChange={(event) => { setTitle(event.target.value); clearFieldError("title"); }}
                                     maxLength={200}
                                     autoComplete="organization-title"
                                     required
+                                    aria-invalid={Boolean(fieldErrors.title)}
+                                    aria-describedby={fieldErrors.title ? "job-title-error" : undefined}
                                 />
+                                {fieldErrors.title && <span className="job-field-error" id="job-title-error">{fieldErrors.title}</span>}
                             </div>
                             <div className="job-field">
                                 <label htmlFor="company-name">Company <span>Optional</span></label>
@@ -208,29 +211,35 @@ function JobDescription() {
                                         className="job-description-input"
                                         placeholder="Company name"
                                         value={company}
-                                        onChange={(event) => setCompany(event.target.value)}
+                                        onChange={(event) => { setCompany(event.target.value); clearFieldError("company"); }}
                                         maxLength={200}
                                         autoComplete="organization"
+                                        aria-invalid={Boolean(fieldErrors.company)}
+                                        aria-describedby={fieldErrors.company ? "company-name-error" : undefined}
                                     />
                                 </div>
+                                {fieldErrors.company && <span className="job-field-error" id="company-name-error">{fieldErrors.company}</span>}
                             </div>
                         </div>
 
                         <div className="job-field description-field">
                             <div className="job-label-row">
                                 <label htmlFor="job-description">Job description <span>Required</span></label>
-                                <span className="job-description-count">{description.length.toLocaleString()} / {MAX_DESCRIPTION_LENGTH.toLocaleString()}</span>
+                                <span className="job-description-count" aria-live="polite">{description.length.toLocaleString()} / {MAX_JOB_DESCRIPTION_LENGTH.toLocaleString()}</span>
                             </div>
                             <textarea
                                 id="job-description"
                                 className="job-description-input"
                                 placeholder="Paste responsibilities, required skills, qualifications, and experience here…"
                                 value={description}
-                                onChange={(event) => setDescription(event.target.value)}
-                                maxLength={MAX_DESCRIPTION_LENGTH}
+                                onChange={(event) => { setDescription(event.target.value); clearFieldError("description"); }}
+                                maxLength={MAX_JOB_DESCRIPTION_LENGTH}
                                 required
+                                aria-invalid={Boolean(fieldErrors.description)}
+                                aria-describedby={`job-description-hint${fieldErrors.description ? " job-description-error" : ""}`}
                             />
-                            <p className="job-field-hint">Keep the original requirements intact for a more useful comparison.</p>
+                            <p className="job-field-hint" id="job-description-hint">Paste directly from the listing; saved text and line breaks are preserved.</p>
+                            {fieldErrors.description && <span className="job-field-error" id="job-description-error">{fieldErrors.description}</span>}
                         </div>
 
                         <div className="job-form-footer">
@@ -263,7 +272,7 @@ function JobDescription() {
                     </label>
 
                     {!loading && !loadError && <div className="job-list-toolbar">
-                        <span>{filteredJobs.length} shown · {jobDescriptions.length} total</span>
+                        <span aria-live="polite">{filteredJobs.length} shown · {jobDescriptions.length} total</span>
                         <label htmlFor="saved-job-sort">Sort
                             <select id="saved-job-sort" value={sortOrder} onChange={(event) => setSortOrder(event.target.value)}>
                                 <option value="newest">Newest first</option>
@@ -301,7 +310,6 @@ function JobDescription() {
                         <div className="saved-job-list">
                             {filteredJobs.map((job) => {
                                 const fullDescription = typeof job.description === "string" ? job.description : "";
-                                const preview = fullDescription.replace(/\s+/g, " ").trim();
                                 const skills = Array.isArray(job.requiredSkills) ? job.requiredSkills.filter((skill) => typeof skill === "string" && skill.trim()) : [];
                                 return (
                                     <details className="saved-job-item" key={job._id}>
@@ -315,9 +323,9 @@ function JobDescription() {
                                             <ChevronDown className="saved-job-chevron" size={17} aria-hidden="true" />
                                         </summary>
                                         <div className="saved-job-detail">
-                                            <p>{preview || "No description was saved for this role."}</p>
+                                            <p>{fullDescription || "No description was saved for this role."}</p>
                                             {skills.length > 0 && <div className="saved-job-skills" aria-label="Skills detected in this job description">{skills.slice(0, 6).map((skill) => <span key={skill}>{skill}</span>)}{skills.length > 6 && <span>+{skills.length - 6}</span>}</div>}
-                                            <Link to={`/skill-gap-analysis?jobId=${encodeURIComponent(job._id)}`}>Use this role in Skill Gap Analysis <ArrowUpRight size={14} aria-hidden="true" /></Link>
+                                            <Link to={getSkillGapAnalysisUrl(job._id)}>Use this role in Skill Gap Analysis <ArrowUpRight size={14} aria-hidden="true" /></Link>
                                             <div className="saved-job-actions">
                                                 <button type="button" onClick={() => handleEdit(job)}><Edit3 size={14} aria-hidden="true"/>Edit role</button>
                                                 {confirmDeleteId === job._id ? <div className="saved-job-delete-confirm" role="group" aria-label={`Confirm deleting ${job.title || "saved role"}`}>

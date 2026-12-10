@@ -15,6 +15,7 @@ import ProgressTracking from "./pages/ProgressTracking";
 import Performance from "./pages/Performance";
 import ReadinessReport from "./pages/ReadinessReport";
 import PreparationPlan from "./pages/PreparationPlan";
+import CompanyPreparation from "./pages/CompanyPreparation";
 import Settings from "./pages/Settings";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
@@ -22,6 +23,7 @@ import NotFound from "./pages/NotFound";
 import DashboardLayout from "./components/DashboardLayout";
 
 import "./App.css";
+import "./styles/sidebar.css";
 
 const pageTitles = {
     "/dashboard": "Dashboard",
@@ -35,6 +37,7 @@ const pageTitles = {
     "/performance": "Performance",
     "/readiness-report": "Readiness Report",
     "/preparation-plan": "Preparation Plan",
+    "/company-preparation": "Company Preparation",
     "/profile": "Profile",
     "/settings": "Settings",
     "/login": "Login",
@@ -130,6 +133,8 @@ function App() {
                         path="/preparation-plan"
                         element={<PreparationPlan />}
                     />
+
+                    <Route path="/company-preparation" element={<CompanyPreparation />} />
 
                     <Route path="/settings" element={<Settings />} />
                     <Route path="/profile" element={<Profile />} />

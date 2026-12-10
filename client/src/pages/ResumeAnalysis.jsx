@@ -175,11 +175,12 @@ function ResumeAnalysis() {
             {resume && <p className="uploaded-resume"><CheckCircle2 size={15}/> Current resume: <strong>{resume.fileName}</strong>{resume.analysis?.status === "completed" && ` · ${resume.analysis.resumeScore}/100`}</p>}
             {resume?.id && <button type="button" className="analyze-button" onClick={analyzeResume} disabled={analyzing || uploading}>{analyzing ? <><LoaderCircle size={16} className="resume-spinner"/> Analyzing resume…</> : <><Sparkles size={16}/>{isAnalyzed ? "Reanalyse Resume" : "Analyze Resume"}</>}</button>}
             {message && <p className={`upload-message ${messageType}`} role={messageType === "error" ? "alert" : "status"}>{message}</p>}
-            <small className="upload-limit">PDF or DOCX · Maximum file size: 5 MB. Selecting Analyze sends extracted resume text to Gemini for feedback.</small>
+            <small className="upload-limit">PDF or DOCX · Maximum file size: 5 MB. Gemini feedback sends extracted resume text to Google; local rules are used if Gemini is unavailable and are labeled separately.</small>
         </section>
 
         {isAnalyzed ? <>
             <section className="analysis-grid" aria-label="Resume analysis summary">
+                <p className={`analysis-method-banner ${analysis.analysisMethod === "gemini" ? "ai" : "local"}`} role="note">{analysis.analysisMethod === "gemini" ? "Gemini AI feedback · Evidence quotes are checked against the uploaded text." : "Local rule-based analysis · This result uses text patterns and the documented readiness rubric; it is not AI feedback."}</p>
                 <SummaryCard icon={Target} color="purple" title="Resume Readiness" value={`${analysis.resumeScore}%`} description="PrepMetric assessment, not an ATS score"/>
                 <SummaryCard icon={BarChart3} color="green" title="Skills Detected" value={skillCount} description="Evidence-supported mentions; proficiency not assessed"/>
                 <SummaryCard icon={Lightbulb} color="amber" title="Improvements" value={analysis.recommendations?.length || analysis.areasForImprovement?.length || 0} description="Personalized actions from this resume"/>

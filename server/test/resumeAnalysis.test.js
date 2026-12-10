@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
-const { detectResumeSections, sectionHasContent, scoreResume, hasEvidence, buildResumeAnalysis } = require("../services/resumeAnalysis.service");
+const { detectResumeSections, sectionHasContent, scoreResume, hasEvidence, buildResumeAnalysis, buildLocalResumeAnalysis } = require("../services/resumeAnalysis.service");
 const { extractResumeText } = require("../controllers/resume.controller");
 
 const resumeText = `Jordan Lee\nProfessional Summary\nComputer science student interested in software development.\nTechnical Skills\nJavaScript, React, Node.js, PostgreSQL, Git\nEducation\nB.Tech Computer Science\nProjects\n- Built a React project used by 120 students\nWork Experience\n- Developed internal tools and reduced manual checks by 30%`;
@@ -37,14 +37,44 @@ test("empty section headings do not receive completeness or experience points", 
     assert.equal(emptyScore.scoreBreakdown[3].score, 0);
 });
 
-test("resume analysis reports missing AI configuration without fabricating a result", async() => {
+test("resume analysis reports missing AI configuration when local fallback is disabled", async() => {
     const previousKey = process.env.GEMINI_API_KEY;
+    const previousFallback = process.env.RESUME_LOCAL_FALLBACK;
     delete process.env.GEMINI_API_KEY;
+    delete process.env.RESUME_LOCAL_FALLBACK;
     try {
         await assert.rejects(buildResumeAnalysis(resumeText), { code: "AI_NOT_CONFIGURED" });
     } finally {
         if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
         else process.env.GEMINI_API_KEY = previousKey;
+        if (previousFallback === undefined) delete process.env.RESUME_LOCAL_FALLBACK;
+        else process.env.RESUME_LOCAL_FALLBACK = previousFallback;
+    }
+});
+
+test("local resume analysis is evidence-based and explicitly identified", () => {
+    const result = buildLocalResumeAnalysis(resumeText);
+    assert.equal(result.analysisMethod, "local_rules");
+    assert.equal(result.status, "completed");
+    assert.ok(result.detectedSkills.some((skill) => skill.name === "React" && resumeText.includes(skill.evidence)));
+    assert.equal(result.resumeScore, scoreResume(resumeText, detectResumeSections(resumeText)).resumeScore);
+    assert.match(result.scoringMethod, /not an ATS score/i);
+});
+
+test("provider failures use local analysis only when explicitly enabled", async() => {
+    const previousKey = process.env.GEMINI_API_KEY;
+    const previousFallback = process.env.RESUME_LOCAL_FALLBACK;
+    process.env.RESUME_LOCAL_FALLBACK = "true";
+    delete process.env.GEMINI_API_KEY;
+    try {
+        const result = await buildResumeAnalysis(resumeText);
+        assert.equal(result.analysisMethod, "local_rules");
+        assert.equal(result.fallbackReason, "provider_not_configured");
+    } finally {
+        if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
+        else process.env.GEMINI_API_KEY = previousKey;
+        if (previousFallback === undefined) delete process.env.RESUME_LOCAL_FALLBACK;
+        else process.env.RESUME_LOCAL_FALLBACK = previousFallback;
     }
 });
 

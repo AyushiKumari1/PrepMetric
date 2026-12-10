@@ -1,6 +1,20 @@
 const { GoogleGenAI } = require("@google/genai");
 const { normalizeTechnicalEvaluation } = require("./technicalPractice.helpers");
 
+const configuredModel = (variable, fallback) => {
+    const model = (process.env[variable] || fallback).trim();
+    if (!/^[a-zA-Z0-9._-]{1,100}$/.test(model)) {
+        const error = new Error(`${variable} must contain a valid Gemini model identifier.`);
+        error.code = "AI_MODEL_INVALID";
+        throw error;
+    }
+    return model;
+};
+const geminiRequestConfig = (config = {}) => ({
+    ...config,
+    httpOptions: { ...(config.httpOptions || {}), timeout: 30000 },
+});
+
 let ai;
 const getAIClient = () => {
     const apiKey = process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim();
@@ -281,9 +295,9 @@ Return this structure:
 Include only supported detected skills and strengths. Recommendations and checklist tasks must be based on this resume. Do not claim a section is absent if it appears in the detected sections list.`;
 
     const response = await getAIClient().models.generateContent({
-        model: "gemini-3.5-flash-lite",
+        model: configuredModel("GEMINI_RESUME_MODEL", "gemini-3.5-flash-lite"),
         contents: prompt,
-        config: { responseMimeType: "application/json" },
+        config: geminiRequestConfig({ responseMimeType: "application/json" }),
     });
     if (!response.text) throw new Error("Resume analysis returned an empty response");
     let parsed;

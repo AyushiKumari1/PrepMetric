@@ -77,6 +77,49 @@ const hasEvidence = (quote, resumeText) => Boolean(quote) && normalize(resumeTex
 const priority = (value) => ["high", "medium", "low"].includes(cleanText(value, 12).toLowerCase()) ? cleanText(value, 12).toLowerCase() : "medium";
 const listOfText = (value) => Array.isArray(value) ? value.map((item) => cleanText(item, 300)).filter(Boolean).slice(0, 6) : [];
 
+const categoryForSkill = (skill) => {
+    if (["JavaScript", "TypeScript", "Python", "Java", "C++", "C#", "Go", "Ruby", "PHP", "Swift", "Kotlin", "Rust"].includes(skill)) return "Programming Languages";
+    if (["React", "Angular", "Vue", "HTML", "CSS", "Tailwind", "Next.js"].includes(skill)) return "Frontend Development";
+    if (["Node.js", "Express", "Django", "Flask", "Spring", "GraphQL", "REST API"].includes(skill)) return "Backend Development";
+    if (["SQL", "MongoDB", "PostgreSQL", "MySQL", "Redis"].includes(skill)) return "Databases";
+    if (["Git", "Docker", "Kubernetes", "AWS", "Azure", "GCP", "Linux", "Jest", "Cypress", "Figma"].includes(skill)) return "Tools and Platforms";
+    if (["Data Structures", "Algorithms", "Machine Learning"].includes(skill)) return "Computer Science Fundamentals";
+    return "Other Technologies";
+};
+
+const buildLocalResumeAnalysis = (resumeText, sections = detectResumeSections(resumeText)) => {
+    const normalized = resumeText.toLowerCase();
+    const skillTerms = ["JavaScript", "TypeScript", "Python", "Java", "C++", "C#", "Go", "Ruby", "PHP", "Swift", "Kotlin", "Rust", "React", "Angular", "Vue", "Node.js", "Express", "Django", "Flask", "Spring", "HTML", "CSS", "Tailwind", "SQL", "MongoDB", "PostgreSQL", "MySQL", "Redis", "Git", "Docker", "Kubernetes", "AWS", "Azure", "GCP", "Linux", "REST API", "GraphQL", "Next.js", "Machine Learning", "Data Structures", "Algorithms", "Jest", "Cypress", "Figma"];
+    const detectedSkills = skillTerms.flatMap((name) => {
+        const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const match = resumeText.match(new RegExp(`(^|[^a-z0-9])${escapedName}([^a-z0-9]|$)`, "i"));
+        return match ? [{ name, category: categoryForSkill(name), evidence: match[0].trim(), section: sections.includes("Technical Skills") ? "Technical Skills" : "Resume" }] : [];
+    });
+    const score = scoreResume(resumeText, sections);
+    const sectionNames = ["Professional Summary", "Technical Skills", "Education", "Work Experience", "Internships", "Projects", "Certifications", "Achievements"];
+    const sectionAnalysis = sectionNames.map((section) => {
+        const detected = sections.includes(section);
+        return { section, detected, assessment: detected ? "This heading was detected in the extracted resume text. Local analysis does not assess writing quality." : "No matching section heading was detected in the extracted resume text.", strengths: [], missingInformation: [], suggestions: detected ? [] : [`Consider adding a ${section.toLowerCase()} section if it is relevant to your experience.`] };
+    });
+    const recommendations = sectionAnalysis.filter((section) => !section.detected && ["Professional Summary", "Technical Skills", "Education", "Work Experience", "Projects"].includes(section.section)).map((section) => ({ title: `Review ${section.section}`, why: "The local text scan did not detect this standard resume section.", evidence: "", action: `Add a ${section.section.toLowerCase()} section if relevant.`, example: "", priority: "medium", section: section.section }));
+    return {
+        status: "completed",
+        analysisMethod: "local_rules",
+        summary: `Local text scan detected ${detectedSkills.length} known technology terms and ${sections.length} standard resume section headings. It does not evaluate writing quality or verify proficiency.`,
+        ...score,
+        detectedSkills,
+        keyStrengths: [],
+        areasForImprovement: [],
+        recommendations,
+        sectionAnalysis,
+        checklist: recommendations.map((item) => ({ itemId: crypto.randomUUID(), title: item.title, explanation: item.action, section: item.section, priority: item.priority, completed: false })),
+        skills: detectedSkills.map((skill) => skill.name),
+        education: sections.includes("Education") ? ["Education section detected"] : [],
+        experience: sections.includes("Work Experience") || sections.includes("Internships") ? ["Experience section detected"] : [],
+        projects: sections.includes("Projects") ? ["Projects section detected"] : [],
+    };
+};
+
 const buildResumeAnalysis = async(resumeText) => {
     if (resumeText.length > 60000) {
         const error = new Error("This document contains too much text for one analysis. Upload a shorter resume file.");
@@ -84,7 +127,15 @@ const buildResumeAnalysis = async(resumeText) => {
         throw error;
     }
     const sections = detectResumeSections(resumeText);
-    const aiResult = await analyzeResumeContent(resumeText, sections);
+    let aiResult;
+    try {
+        aiResult = await analyzeResumeContent(resumeText, sections);
+    } catch (error) {
+        if (process.env.RESUME_LOCAL_FALLBACK !== "true") throw error;
+        const localResult = buildLocalResumeAnalysis(resumeText, sections);
+        localResult.fallbackReason = error.code === "AI_NOT_CONFIGURED" ? "provider_not_configured" : "provider_unavailable";
+        return localResult;
+    }
     const skills = aiResult.detectedSkills.map((item) => {
         if (!item || typeof item !== "object") return null;
         const evidence = cleanText(item.evidence, 500);
@@ -142,6 +193,7 @@ const buildResumeAnalysis = async(resumeText) => {
     const score = scoreResume(resumeText, sections);
     return {
         status: "completed",
+        analysisMethod: "gemini",
         summary: cleanText(aiResult.summary, 1000),
         ...score,
         detectedSkills: skills,
@@ -158,4 +210,4 @@ const buildResumeAnalysis = async(resumeText) => {
     };
 };
 
-module.exports = { detectResumeSections, sectionHasContent, scoreResume, buildResumeAnalysis, hasEvidence };
+module.exports = { detectResumeSections, sectionHasContent, scoreResume, buildResumeAnalysis, buildLocalResumeAnalysis, hasEvidence };

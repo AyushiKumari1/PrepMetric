@@ -109,6 +109,9 @@
 .dashboard-first-use li > a { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 5px; color: var(--db-purple); text-decoration: none; }
 .dashboard-first-use li > a:hover { background: var(--db-purple-soft); }
 .dashboard-method-note { margin: 13px 1px 0; color: var(--db-muted); font-size: 9.5px; line-height: 1.55; }
+.dashboard-company-panel { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-top:14px; }
+.dashboard-company-panel h2 { margin:5px 0; color:var(--db-text); font-size:15px; }
+.dashboard-company-panel p { max-width:680px; margin:0; color:var(--db-muted); font-size:11px; line-height:1.55; }
 
 @media (max-width: 1000px) {
     .dashboard-content { padding: 26px 24px 34px; }
@@ -128,6 +131,7 @@
     .dashboard-next-action { align-items: flex-start; flex-direction: column; gap: 13px; padding: 13px; }
     .dashboard-primary-action { width: 100%; }
     .dashboard-alert { align-items: flex-start; }
+    .dashboard-company-panel { align-items:flex-start; flex-direction:column; }
     .dashboard-activity-list li { grid-template-columns: 28px minmax(0, 1fr); padding: 7px 0; }
     .dashboard-activity-list time { grid-column: 2; margin-top: -5px; }
 }

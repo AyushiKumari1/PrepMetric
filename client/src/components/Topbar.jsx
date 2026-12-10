@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Activity, Bell, Check, ChevronDown, Clock3, LogOut, Moon, Settings as SettingsIcon, Sun, UserRound, X } from "lucide-react";
+import { Activity, AlertCircle, Bell, BookOpen, Check, ChevronDown, ClipboardList, Clock3, FileText, Lightbulb, LoaderCircle, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Settings as SettingsIcon, Sun, UserRound, X } from "lucide-react";
 import { useTheme } from "../context/useTheme";
 import { BILLING_STATE, getBillingNotice, getCurrentPlan, getPlanById, PLANS } from "../utils/plans";
+import api from "../services/api";
+import { loadReadinessData } from "../utils/readinessReport";
+import { buildAccountNotifications, persistReadNotificationIds, readNotificationIds } from "../utils/notifications";
 import "../styles/topbar.css";
 
 const pageTitles = {
@@ -35,12 +38,24 @@ function safeStorageValue(key, fallback) {
     }
 }
 
-function Topbar({ onRequestLogout, logoutDialogOpen }) {
+const notificationIcons = { plan: ClipboardList, resume: FileText, practice: BookOpen, suggestion: Lightbulb };
+const formatNotificationDate = (value) => {
+    if (!value) return "Saved account activity";
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(date) : "Saved account activity";
+};
+
+function Topbar({ onRequestLogout, logoutDialogOpen, sidebarCollapsed, onToggleSidebar }) {
     const location = useLocation();
     const { theme, setTheme } = useTheme();
     const [openPanel, setOpenPanel] = useState(null);
     const [planOpen, setPlanOpen] = useState(false);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
+    const [notifications, setNotifications] = useState([]);
+    const [notificationsLoading, setNotificationsLoading] = useState(false);
+    const [notificationsError, setNotificationsError] = useState("");
+    const [notificationWarning, setNotificationWarning] = useState("");
+    const [readIds, setReadIds] = useState(readNotificationIds);
     const topbarRef = useRef(null);
     const planDialogRef = useRef(null);
     const planCloseRef = useRef(null);
@@ -50,6 +65,42 @@ function Topbar({ onRequestLogout, logoutDialogOpen }) {
     const userName = safeStorageValue("username", "Signed-in account");
     const email = safeStorageValue("email", "Email unavailable");
     const pageTitle = pageTitles[location.pathname] || "Dashboard";
+    const unreadCount = notifications.filter((item) => !readIds.has(item.id)).length;
+
+    const loadNotifications = useCallback(async() => {
+        setNotificationsLoading(true);
+        setNotificationsError("");
+        setNotificationWarning("");
+        const [readinessResult, sessionsResult] = await Promise.allSettled([
+            loadReadinessData(api),
+            api.get("/api/technical-practice/sessions"),
+        ]);
+        if (readinessResult.status === "rejected" && sessionsResult.status === "rejected") {
+            setNotificationsError("Notifications could not be loaded. Check your connection and try again.");
+            setNotifications([]);
+            setNotificationsLoading(false);
+            return;
+        }
+        const readiness = readinessResult.status === "fulfilled" ? readinessResult.value : null;
+        const sessions = sessionsResult.status === "fulfilled" && Array.isArray(sessionsResult.value.data?.sessions) ? sessionsResult.value.data.sessions : [];
+        setNotifications(buildAccountNotifications(readiness, sessions));
+        const partialFailure = readinessResult.status === "rejected" || sessionsResult.status === "rejected" || readiness?.errors?.history || readiness?.errors?.plan;
+        setNotificationWarning(partialFailure ? "Some saved activity could not be checked. These updates may be incomplete." : "");
+        setNotificationsLoading(false);
+    }, []);
+
+    const markNotificationRead = (id) => {
+        const next = new Set(readIds).add(id);
+        persistReadNotificationIds(next);
+        setReadIds(next);
+    };
+
+    const markAllNotificationsRead = () => {
+        const next = new Set(readIds);
+        notifications.forEach((item) => next.add(item.id));
+        persistReadNotificationIds(next);
+        setReadIds(next);
+    };
 
     useEffect(() => {
         if (!openPanel && !planOpen && !userMenuOpen) return undefined;
@@ -113,7 +164,9 @@ function Topbar({ onRequestLogout, logoutDialogOpen }) {
         lastTriggerRef.current = event.currentTarget;
         setPlanOpen(false);
         setUserMenuOpen(false);
-        setOpenPanel((current) => current === "notifications" ? null : "notifications");
+        const willOpen = openPanel !== "notifications";
+        setOpenPanel(willOpen ? "notifications" : null);
+        if (willOpen) loadNotifications();
     };
     const toggleUserMenu = (event) => {
         lastTriggerRef.current = event.currentTarget;
@@ -123,7 +176,7 @@ function Topbar({ onRequestLogout, logoutDialogOpen }) {
     };
     return <>
         <header className="topbar resume-topbar">
-            <div className="topbar-left"><h2>{pageTitle}</h2></div>
+            <div className="topbar-left"><button type="button" className="sidebar-toggle-button" onClick={onToggleSidebar} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>{sidebarCollapsed ? <PanelLeftOpen size={17}/> : <PanelLeftClose size={17}/>}</button><h2>{pageTitle}</h2></div>
             <div className="topbar-right" ref={topbarRef}>
                 <div className="header-theme-switch" role="group" aria-label="Color theme">
                     <button type="button" className={theme === "light" ? "selected" : ""} aria-pressed={theme === "light"} aria-label="Use light theme" onClick={() => setTheme("light")}><Sun size={14}/><span>Light</span></button>
@@ -131,10 +184,11 @@ function Topbar({ onRequestLogout, logoutDialogOpen }) {
                 </div>
                 <button className="plan-button" type="button" aria-haspopup="dialog" aria-expanded={planOpen} aria-controls="plan-details-dialog" onClick={openPlanDetails}>{currentPlan.name} Plan</button>
                 <div className="header-popover-wrap">
-                    <button className="notification-button" type="button" aria-label="Notifications" aria-haspopup="dialog" aria-expanded={openPanel === "notifications"} aria-controls="notification-panel" onClick={toggleNotifications}><Bell size={17}/></button>
+                    <button className={`notification-button${unreadCount ? " has-unread" : ""}`} type="button" aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"} aria-haspopup="dialog" aria-expanded={openPanel === "notifications"} aria-controls="notification-panel" onClick={toggleNotifications}><Bell size={17}/>{unreadCount > 0 && <span className="notification-count" aria-hidden="true">{unreadCount > 9 ? "9+" : unreadCount}</span>}</button>
                     {openPanel === "notifications" && <section className="header-popover notification-panel" id="notification-panel" role="dialog" aria-label="Notifications" tabIndex="-1" ref={notificationPanelRef}>
-                        <div className="header-popover-heading"><div><strong>Notifications</strong><span>Updates for your account</span></div><button type="button" className="popover-close" aria-label="Close notifications" onClick={() => { setOpenPanel(null); lastTriggerRef.current?.focus(); }}><X size={16}/></button></div>
-                        <div className="notification-empty"><span className="notification-empty-icon"><Check size={18}/></span><strong>You're all caught up</strong><p>New notifications will appear here.</p></div>
+                        <div className="header-popover-heading"><div><strong>Notifications</strong><span>Updates from your saved PrepMetric activity</span></div><div className="notification-heading-actions">{unreadCount > 0 && <button type="button" className="notification-mark-read" onClick={markAllNotificationsRead}>Mark all read</button>}<button type="button" className="popover-close" aria-label="Close notifications" onClick={() => { setOpenPanel(null); lastTriggerRef.current?.focus(); }}><X size={16}/></button></div></div>
+                        {notificationWarning && <p className="notification-warning" role="status"><AlertCircle size={14}/>{notificationWarning}</p>}
+                        {notificationsLoading ? <div className="notification-state" role="status"><LoaderCircle size={17} className="notification-spinner"/>Checking your saved activity…</div> : notificationsError ? <div className="notification-state error" role="alert"><AlertCircle size={17}/><span>{notificationsError}</span><button type="button" onClick={loadNotifications}>Retry</button></div> : notifications.length ? <div className="notification-list">{notifications.map((item) => { const Icon = notificationIcons[item.kind] || Bell; const isRead = readIds.has(item.id); return <Link key={item.id} to={item.to} className={`notification-item${isRead ? " read" : " unread"}`} onClick={() => { markNotificationRead(item.id); setOpenPanel(null); }}><span className={`notification-item-icon ${item.kind}`}><Icon size={15}/></span><span className="notification-item-copy"><strong>{item.title}</strong><span>{item.message}</span><small>{formatNotificationDate(item.date)}</small></span>{!isRead && <span className="notification-unread-dot" aria-label="Unread"/>}</Link>; })}</div> : <div className="notification-empty"><span className="notification-empty-icon"><Check size={18}/></span><strong>You're all caught up</strong><p>No saved activity updates right now.</p></div>}
                     </section>}
                 </div>
                 <div className="user-menu-wrap">

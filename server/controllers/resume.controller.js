@@ -148,7 +148,7 @@ const analyzeResume = async(req, res) => {
             await resume.save().catch(() => {});
         }
         console.error("Resume analysis failed:", error.code || error.name || "unknown_error");
-        return res.status(502).json({ message: "Resume analysis could not be completed. Check the AI service configuration and try again." });
+        return res.status(502).json({ message: "Resume analysis could not be completed. Please retry. If the issue continues, check the server-side Gemini configuration." });
     }
 };
 

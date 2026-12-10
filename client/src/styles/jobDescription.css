@@ -170,6 +170,7 @@ html[data-resume-theme="light"] .job-form-icon {
 }
 
 .job-field { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.job-field-error { color: var(--jd-error); font-size: 10px; line-height: 1.4; }
 
 .job-field label,
 .job-label-row label {
@@ -211,6 +212,8 @@ html[data-resume-theme="light"] .job-description-input::placeholder { color: #94
     border-color: var(--jd-purple);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--jd-purple), transparent 84%);
 }
+.job-description-input[aria-invalid="true"] { border-color: var(--jd-error); }
+.job-description-input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--jd-error), transparent 84%); }
 
 .job-input-with-icon { position: relative; }
 .job-input-with-icon > svg { position: absolute; top: 14px; left: 12px; color: var(--jd-muted); pointer-events: none; }

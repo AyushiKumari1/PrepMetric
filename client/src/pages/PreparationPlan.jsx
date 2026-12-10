@@ -73,6 +73,13 @@ const roadmap = [
         to: "/mock-interviews",
         Icon: MessageSquareText,
     },
+    {
+        title: "Company Preparation",
+        description: "Review general tracks and saved task progress.",
+        to: "/company-preparation",
+        Icon: Target,
+        color: "blue",
+    },
 ];
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
@@ -107,6 +114,20 @@ const getErrorMessage = (error) =>
     error.response?.data?.message ||
     error.message ||
     "Something went wrong. Please try again.";
+
+async function loadPreparationData() {
+    const [planResponse, progressResponse] = await Promise.all([
+        api.get("/api/preparation-plans"),
+        api.get("/api/preparation-plans/progress"),
+    ]);
+
+    const plan = planResponse.data?.plan ||
+        (Array.isArray(planResponse.data?.plans) ? planResponse.data.plans[0] : null) ||
+        (Array.isArray(planResponse.data) ? planResponse.data[0] : null) ||
+        null;
+
+    return { plan, progress: progressResponse.data?.progress || null };
+}
 
 function EmptyState({ title, description }) {
     return (
@@ -166,30 +187,12 @@ function PreparationPlan() {
 
     const fetchData = useCallback(async (showLoader = true) => {
         try {
-            if (showLoader) {
-                setLoading(true);
-            } else {
+            if (!showLoader) {
                 setRefreshing(true);
             }
 
+            const { plan: fetchedPlan, progress: fetchedProgress } = await loadPreparationData();
             setError("");
-
-            const [planResponse, progressResponse] = await Promise.all([
-                api.get("/api/preparation-plans"),
-                api.get("/api/preparation-plans/progress"),
-            ]);
-
-            const fetchedPlan =
-                planResponse.data?.plan ||
-                (Array.isArray(planResponse.data?.plans)
-                    ? planResponse.data.plans[0]
-                    : null) ||
-                (Array.isArray(planResponse.data)
-                    ? planResponse.data[0]
-                    : null);
-
-            const fetchedProgress = progressResponse.data?.progress;
-
             setPlan(fetchedPlan || null);
             setProgress(fetchedProgress || null);
 
@@ -203,8 +206,25 @@ function PreparationPlan() {
     }, []);
 
     useEffect(() => {
-        fetchData();
-    }, [fetchData]);
+        let active = true;
+        loadPreparationData()
+            .then(({ plan: fetchedPlan, progress: fetchedProgress }) => {
+                if (!active) return;
+                setError("");
+                setPlan(fetchedPlan || null);
+                setProgress(fetchedProgress || null);
+            })
+            .catch((err) => {
+                if (!active) return;
+                console.error("Preparation plan fetch error:", err);
+                setError(getErrorMessage(err));
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+
+        return () => { active = false; };
+    }, []);
 
     const handleCompleteTask = async (taskId) => {
         try {

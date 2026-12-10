@@ -104,6 +104,8 @@ function Dashboard() {
                 {loading ? <p className="dashboard-panel-state" role="status">Checking your preparation records…</p> : nextAction.type === "retry" ? <div className="dashboard-next-action"><div><h3>{nextAction.title}</h3><p>{nextAction.description}</p><small>{nextAction.reason}</small></div><button className="dashboard-primary-action" type="button" onClick={() => refresh()} disabled={refreshing}>{refreshing ? "Retrying…" : nextAction.label}<RefreshCw size={15}/></button></div> : <div className="dashboard-next-action"><div><h3>{nextAction.title}</h3><p>{nextAction.description}</p><small>{nextAction.reason}</small></div><Link className="dashboard-primary-action" to={nextAction.to}>{nextAction.label}<ArrowRight size={16}/></Link></div>}
             </section>
 
+            <section className="dashboard-panel dashboard-company-panel" aria-label="Company preparation"><div><span className="dashboard-section-kicker">TARGETED PRACTICE</span><h2>Explore company preparation</h2><p>Review general technical, core CS, system design, and behavioral focus areas. Track progress from tasks already saved in your plan.</p></div><Link className="dashboard-primary-action" to="/company-preparation">Browse company tracks <ArrowRight size={15}/></Link></section>
+
             {!loading && !historyExists && issues.length === 0 && <section className="dashboard-first-use" aria-labelledby="getting-started-heading">
                 <div><span className="dashboard-section-kicker">A SIMPLE PLACE TO START</span><h2 id="getting-started-heading">Build your preparation baseline</h2><p>These steps use your own resume and target role. Your dashboard fills in as you save real work.</p></div>
                 <ol>{[
