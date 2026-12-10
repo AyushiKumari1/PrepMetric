@@ -18,10 +18,22 @@ export function matchesPreparationFocus(task, focus) {
 
 export function getCompanyTrackProgress(tasks, focusAreas) {
     const savedTasks = Array.isArray(tasks) ? tasks : [];
-    const relevant = savedTasks.filter((task) => {
+    const tasksForFocus = (focus) => savedTasks.filter((task) => {
         const text = `${task.skill || ""} ${task.title || ""} ${task.description || ""}`;
-        return focusAreas.some((focus) => matchesPreparationFocus(text, focus));
+        return matchesPreparationFocus(text, focus);
     });
+    const areas = focusAreas.map((focus) => ({ focus, tasks: tasksForFocus(focus) }));
+    const relevantTasks = new Set(areas.flatMap((area) => area.tasks));
+    const relevant = savedTasks.filter((task) => relevantTasks.has(task));
     const done = relevant.filter((task) => task.status === "completed").length;
-    return { relevant, done, percent: relevant.length ? Math.round(done / relevant.length * 100) : null };
+    const trackedAreas = areas.filter((area) => area.tasks.length > 0);
+    const untrackedAreas = areas.filter((area) => area.tasks.length === 0).map((area) => area.focus);
+    return {
+        relevant,
+        done,
+        percent: relevant.length ? Math.round(done / relevant.length * 100) : null,
+        trackedAreas: trackedAreas.length,
+        totalAreas: focusAreas.length,
+        untrackedAreas,
+    };
 }

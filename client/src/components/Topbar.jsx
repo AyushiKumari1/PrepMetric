@@ -20,6 +20,7 @@ const pageTitles = {
     "/performance": "Performance",
     "/readiness-report": "Readiness Report",
     "/preparation-plan": "Preparation Plan",
+    "/company-preparation": "Company Preparation",
     "/settings": "Settings",
     "/profile": "Profile",
 };
