@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import LogoutConfirmationDialog from "./LogoutConfirmationDialog";
+import ChatAssistant from "./ChatAssistant";
 import api from "../services/api";
 
 function DashboardLayout() {
@@ -106,6 +107,8 @@ function DashboardLayout() {
                 <main className="page-content">
                     <Outlet />
                 </main>
+
+                <ChatAssistant />
 
             </div>
 

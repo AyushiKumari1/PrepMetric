@@ -12,6 +12,7 @@ const matchingRoutes = require("./routes/matching.routes");
 const skillGapRoutes = require("./routes/skillGap.routes");
 const preparationPlanRoutes = require("./routes/preparationPlan.routes");
 const technicalPracticeRoutes = require("./routes/technicalPractice.routes");
+const assistantRoutes = require("./routes/assistant.routes");
 
 const app = express();
 const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173").split(",").map((origin) => origin.trim()).filter(Boolean);
@@ -30,6 +31,7 @@ app.use("/api/matching", matchingRoutes);
 app.use("/api/skill-gaps", skillGapRoutes);
 app.use("/api/preparation-plans", preparationPlanRoutes);
 app.use("/api/technical-practice", technicalPracticeRoutes);
+app.use("/api/assistant", assistantRoutes);
 
 app.get("/", (req, res) => {
     res.json({
