@@ -72,8 +72,15 @@ function Login() {
     const [showPassword, setShowPassword] = useState(false);
     const [rememberMe, setRememberMe] = useState(false);
     const [socialLoading, setSocialLoading] = useState("");
+    const [oauthProviders, setOAuthProviders] = useState({ google: true, github: true, microsoft: true });
     const [oauthExchanging, setOAuthExchanging] = useState(() => new URLSearchParams(location.search).get("oauth") === "success");
     const oauthExchangeStarted = useRef(false);
+
+    useEffect(() => {
+        api.get("/api/auth/oauth/providers")
+            .then(({ data }) => setOAuthProviders(Object.fromEntries(["google", "github", "microsoft"].map((provider) => [provider, Boolean(data?.[provider]?.configured)]))))
+            .catch(() => setOAuthProviders({ google: true, github: true, microsoft: true }));
+    }, []);
 
     useEffect(() => {
         const query = new URLSearchParams(location.search);
@@ -268,15 +275,15 @@ function Login() {
 
                     <div className="login-divider"><span>or continue with</span></div>
                     <div className="login-socials" aria-label="Other sign-in options">
-                        <button type="button" onClick={() => handleSocialLogin("google")} disabled={loading || oauthExchanging || Boolean(socialLoading)} aria-busy={socialLoading === "google"}>
+        <button type="button" onClick={() => handleSocialLogin("google")} disabled={loading || oauthExchanging || Boolean(socialLoading) || !oauthProviders.google} aria-busy={socialLoading === "google"} title={!oauthProviders.google ? "Google sign-in is not configured on the server" : undefined}>
                             <GoogleMark />
                             <span>{socialLoading === "google" ? "Opening…" : "Continue with Google"}</span>
                         </button>
-                        <button type="button" onClick={() => handleSocialLogin("github")} disabled={loading || oauthExchanging || Boolean(socialLoading)} aria-busy={socialLoading === "github"}>
+        <button type="button" onClick={() => handleSocialLogin("github")} disabled={loading || oauthExchanging || Boolean(socialLoading) || !oauthProviders.github} aria-busy={socialLoading === "github"} title={!oauthProviders.github ? "GitHub sign-in is not configured on the server" : undefined}>
                             <GitHubMark />
                             <span>{socialLoading === "github" ? "Opening…" : "Continue with GitHub"}</span>
                         </button>
-                        <button type="button" onClick={() => handleSocialLogin("microsoft")} disabled={loading || oauthExchanging || Boolean(socialLoading)} aria-busy={socialLoading === "microsoft"}>
+        <button type="button" onClick={() => handleSocialLogin("microsoft")} disabled={loading || oauthExchanging || Boolean(socialLoading) || !oauthProviders.microsoft} aria-busy={socialLoading === "microsoft"} title={!oauthProviders.microsoft ? "Microsoft sign-in is not configured on the server" : undefined}>
                             <MicrosoftMark />
                             <span>{socialLoading === "microsoft" ? "Opening…" : "Continue with Microsoft"}</span>
                         </button>

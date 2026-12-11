@@ -62,7 +62,7 @@ function Dashboard() {
                 <div>
                     <span className="dashboard-eyebrow">YOUR PREPARATION OVERVIEW</span>
                     <h1>Welcome back, PrepMetric.</h1>
-                    <p>A clear view of your preparation, with one useful next step to keep you moving.</p>
+                    <p>Your interview preparation at a glance, with a clear next step to help you make progress.</p>
                 </div>
                 <button className="dashboard-refresh" type="button" onClick={() => refresh()} disabled={loading || refreshing} aria-label="Refresh dashboard data">
                     {refreshing ? <LoaderCircle size={16} className="dashboard-spin" aria-hidden="true"/> : <RefreshCw size={16} aria-hidden="true"/>}

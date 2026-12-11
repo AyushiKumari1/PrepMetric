@@ -27,7 +27,7 @@ function Sidebar({ onRequestLogout, collapsed }) {
         <aside className={`pm-sidebar${collapsed ? " is-collapsed" : ""}${mobileOpen ? " is-mobile-open" : ""}`} aria-label="Application sidebar">
             <div className="pm-sidebar-brand">
                 <span className="pm-brand-mark" aria-hidden="true"><Activity size={19}/></span>
-                <span className="pm-brand-copy"><strong>PrepMetric</strong><small>Career Intelligence</small></span>
+                <span className="pm-brand-copy"><strong>PrepMetric</strong><small>Interview Preparation</small></span>
             </div>
 
             <nav className="pm-sidebar-navigation" aria-label="Main navigation">
