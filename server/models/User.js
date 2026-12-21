@@ -23,6 +23,7 @@ const userSchema = new mongoose.Schema({
         type: [{
             provider: { type: String, enum: ["google", "github", "microsoft"], required: true },
             providerId: { type: String, required: true },
+            emailVerified: { type: Boolean, default: false },
         }],
         default: undefined,
     },

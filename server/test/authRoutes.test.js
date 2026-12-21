@@ -20,3 +20,11 @@ test("profile endpoint remains protected by JWT middleware", () => {
     assert.ok(route, "expected GET /profile to be registered");
     assert.equal(route.stack.some((layer) => layer.handle === authMiddleware), true);
 });
+
+test("OAuth status, initiation, and callback endpoints are public", () => {
+    for (const path of ["/oauth/providers", "/google", "/google/callback", "/github", "/github/callback", "/microsoft", "/microsoft/callback"]) {
+        const route = routeFor(path, "get");
+        assert.ok(route, `expected GET ${path} to be registered`);
+        assert.equal(route.stack.some((layer) => layer.handle === authMiddleware), false);
+    }
+});

@@ -170,6 +170,26 @@ test("provider accounts are found by provider ID and matching emails are not aut
     }
 });
 
+test("Microsoft email claims are recorded as unverified unless Entra marks the domain verified", async () => {
+    const originalFind = User.findOne;
+    const originalCreate = User.create;
+    let createPayload;
+    User.findOne = async () => null;
+    User.create = async (payload) => { createPayload = payload; return payload; };
+    try {
+        await findOrCreateProviderUser("microsoft", {
+            providerId: "tenant-id:stable-object-id",
+            email: "student@example.test",
+            emailVerified: false,
+            username: "student",
+        });
+        assert.equal(createPayload.authProviders[0].emailVerified, false);
+    } finally {
+        User.findOne = originalFind;
+        User.create = originalCreate;
+    }
+});
+
 test("callback rejects an invalid state before contacting a provider", async () => {
     process.env.GOOGLE_CLIENT_ID = "unit-test-google-client-id";
     process.env.GOOGLE_CLIENT_SECRET = "unit-test-google-secret";
@@ -282,6 +302,22 @@ test("existing email/password login continues to issue the normal PrepMetric JWT
     }
 });
 
+test("incorrect password is rejected without issuing a JWT", async () => {
+    const originalFind = User.findOne;
+    const originalCompare = bcrypt.compare;
+    User.findOne = async () => ({ _id: "existing-user-id", email: "student@example.test", password: "stored-hash" });
+    bcrypt.compare = async () => false;
+    try {
+        const res = responseStub();
+        await loginUser({ body: { email: "student@example.test", password: "wrong-password" } }, res);
+        assert.equal(res.statusCode, 401);
+        assert.equal(res.body.token, undefined);
+    } finally {
+        User.findOne = originalFind;
+        bcrypt.compare = originalCompare;
+    }
+});
+
 test("protected routes continue to accept the existing JWT and reject unauthenticated requests", () => {
     const token = jwt.sign({ userId: "existing-user-id" }, process.env.JWT_SECRET, { expiresIn: "1m" });
     let reachedRoute = false;
@@ -292,4 +328,11 @@ test("protected routes continue to accept the existing JWT and reject unauthenti
     const deniedRes = responseStub();
     authMiddleware({ headers: {} }, deniedRes, () => { throw new Error("should not reach route"); });
     assert.equal(deniedRes.statusCode, 401);
+
+    for (const token of ["not-a-jwt", jwt.sign({ userId: "existing-user-id" }, process.env.JWT_SECRET, { expiresIn: -1 })]) {
+        const invalidRes = responseStub();
+        authMiddleware({ headers: { authorization: `Bearer ${token}` } }, invalidRes, () => { throw new Error("should not reach route"); });
+        assert.equal(invalidRes.statusCode, 401);
+        assert.equal(invalidRes.body.message, "Invalid or expired token");
+    }
 });

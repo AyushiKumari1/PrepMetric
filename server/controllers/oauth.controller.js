@@ -221,7 +221,7 @@ async function exchangeGithubCode(code, config, verifier) {
     const emailRecord = Array.isArray(emails) ? (emails.find((entry) => entry.primary && entry.verified) || emails.find((entry) => entry.verified)) : null;
     if (!profile?.id) throw new Error("github_profile_unavailable");
     if (!emailRecord?.email) throw new Error("email_required");
-    return { providerId: String(profile.id), email: emailRecord.email, username: profile.name || profile.login || emailRecord.email.split("@")[0] };
+    return { providerId: String(profile.id), email: emailRecord.email, emailVerified: true, username: profile.name || profile.login || emailRecord.email.split("@")[0] };
 }
 
 async function exchangeProviderIdentity(provider, code, config, verifier, nonce) {
@@ -234,7 +234,7 @@ async function exchangeProviderIdentity(provider, code, config, verifier, nonce)
         if (!claims || !constantTimeMatch(nonce, claims.nonce) || claims.email_verified !== true || !claims.sub || !claims.email) {
             throw new Error("identity_verification_failed");
         }
-        return { providerId: String(claims.sub), email: claims.email, username: claims.name || claims.given_name || claims.email.split("@")[0] };
+        return { providerId: String(claims.sub), email: claims.email, emailVerified: true, username: claims.name || claims.given_name || claims.email.split("@")[0] };
     }
 
     if (provider === "github") return exchangeGithubCode(code, config, verifier);
@@ -256,7 +256,10 @@ async function exchangeProviderIdentity(provider, code, config, verifier, nonce)
     if (!claims?.tid || !providerId || !constantTimeMatch(nonce, claims?.nonce)) {
         throw new Error("identity_verification_failed");
     }
-    return { providerId: `${claims.tid}:${providerId}`, email, username: claims.name || claims.preferred_username || email.split("@")[0] };
+    // Microsoft documents that `email` is mutable and not guaranteed correct.
+    // Preserve the claim for contact/display only and record verification
+    // explicitly; never use it to link an existing PrepMetric account.
+    return { providerId: `${claims.tid}:${providerId}`, email, emailVerified: claims.xms_edov === true, username: claims.name || claims.preferred_username || email.split("@")[0] };
 }
 
 async function findOrCreateProviderUser(provider, identity) {
@@ -271,7 +274,7 @@ async function findOrCreateProviderUser(provider, identity) {
         return await User.create({
             username: String(identity.username || email.split("@")[0]).trim() || email.split("@")[0],
             email,
-            authProviders: [{ provider, providerId: identity.providerId }],
+            authProviders: [{ provider, providerId: identity.providerId, emailVerified: identity.emailVerified === true }],
         });
     } catch (error) {
         if (error.code === 11000) {

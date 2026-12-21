@@ -12,3 +12,6 @@ client/.env.*
 # Dependencies and generated output
 **/node_modules/
 client/dist/
+
+# macOS Finder metadata
+.DS_Store
