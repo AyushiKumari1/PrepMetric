@@ -1,29 +1,27 @@
-import { useEffect } from "react";
-import {BrowserRouter,Routes,Route,Navigate,useLocation} from "react-router-dom";
-
-import Register from "./pages/Register";
-import Login from "./pages/Login";
-
-import Dashboard from "./pages/Dashboard";
-import ResumeAnalysis from "./pages/ResumeAnalysis";
-import JobDescription from "./pages/JobDescription";
-import SkillGapAnalysis from "./pages/SkillGapAnalysis";
-import MockInterviews from "./pages/MockInterviews";
-import TechnicalQuestion from "./pages/TechnicalQuestion";
-import BehavioralQuestion from "./pages/BehavioralQuestion";
-import ProgressTracking from "./pages/ProgressTracking";
-import Performance from "./pages/Performance";
-import ReadinessReport from "./pages/ReadinessReport";
-import PreparationPlan from "./pages/PreparationPlan";
-import CompanyPreparation from "./pages/CompanyPreparation";
-import Settings from "./pages/Settings";
-import Profile from "./pages/Profile";
-import NotFound from "./pages/NotFound";
-
-import DashboardLayout from "./components/DashboardLayout";
+import { lazy, Suspense, useEffect } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 import "./App.css";
 import "./styles/sidebar.css";
+
+const Register = lazy(() => import("./pages/Register"));
+const Login = lazy(() => import("./pages/Login"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const ResumeAnalysis = lazy(() => import("./pages/ResumeAnalysis"));
+const JobDescription = lazy(() => import("./pages/JobDescription"));
+const SkillGapAnalysis = lazy(() => import("./pages/SkillGapAnalysis"));
+const MockInterviews = lazy(() => import("./pages/MockInterviews"));
+const TechnicalQuestion = lazy(() => import("./pages/TechnicalQuestion"));
+const BehavioralQuestion = lazy(() => import("./pages/BehavioralQuestion"));
+const ProgressTracking = lazy(() => import("./pages/ProgressTracking"));
+const Performance = lazy(() => import("./pages/Performance"));
+const ReadinessReport = lazy(() => import("./pages/ReadinessReport"));
+const PreparationPlan = lazy(() => import("./pages/PreparationPlan"));
+const CompanyPreparation = lazy(() => import("./pages/CompanyPreparation"));
+const Settings = lazy(() => import("./pages/Settings"));
+const Profile = lazy(() => import("./pages/Profile"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const DashboardLayout = lazy(() => import("./components/DashboardLayout"));
 
 const pageTitles = {
     "/dashboard": "Dashboard",
@@ -64,6 +62,7 @@ function App() {
         <BrowserRouter>
             <RouteDocumentTitle />
 
+            <Suspense fallback={<div className="route-loading-state" role="status" aria-live="polite">Loading page…</div>}>
             <Routes>
 
                 {/* Authentication pages */}
@@ -151,6 +150,7 @@ function App() {
                 <Route path="*" element={<NotFound />} />
 
             </Routes>
+            </Suspense>
 
         </BrowserRouter>
     );

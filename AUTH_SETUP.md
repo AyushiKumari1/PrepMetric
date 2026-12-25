@@ -8,9 +8,9 @@ Vite uses its default local origin because `client/vite.config.js` does not over
 
 | Provider | Registration type | Local callback URL | Client callback route |
 | --- | --- | --- | --- |
-| Google | OAuth client, Web application | `http://localhost:3000/api/auth/google/callback` | `GET /api/auth/google/callback` |
-| GitHub | OAuth App | `http://localhost:3000/api/auth/github/callback` | `GET /api/auth/github/callback` |
-| Microsoft | Entra app registration, Web platform | `http://localhost:3000/api/auth/microsoft/callback` | `GET /api/auth/microsoft/callback` |
+| Google | OAuth client, Web application | `http://localhost:3100/api/auth/google/callback` | `GET /api/auth/google/callback` |
+| GitHub | OAuth App | `http://localhost:3100/api/auth/github/callback` | `GET /api/auth/github/callback` |
+| Microsoft | Entra app registration, Web platform | `http://localhost:3100/api/auth/microsoft/callback` | `GET /api/auth/microsoft/callback` |
 
 The browser starts at `http://localhost:5173`. After a verified provider callback, the API redirects to `http://localhost:5173/login?oauth=success`; the login page redeems the exchange cookie and routes to the protected destination (normally `/dashboard`). Failures return to `/login?oauth_error=...`.
 
@@ -24,7 +24,7 @@ The server loads `server/.env` through `dotenv` at startup. Copy `server/.env.ex
 | --- | --- | --- |
 | `PORT` | `server/.env` | Express listen port; default `3000`. |
 | `FRONTEND_URL` | `server/.env` | Allowed browser origin(s); local default `http://localhost:5173`. |
-| `API_URL` | `server/.env` | Public API origin used to derive provider callbacks; local default `http://localhost:3000`. |
+| `API_URL` | `server/.env` | Public API origin used to derive provider callbacks; local default `http://localhost:3100`. |
 | `MONGO_URI` | `server/.env` | Existing MongoDB connection. |
 | `JWT_SECRET` | `server/.env` | Existing PrepMetric JWT signing key. |
 | `GEMINI_API_KEY` | `server/.env` | Existing AI service key. |
@@ -46,7 +46,7 @@ No provider credential is required for email/password login. On server startup, 
 2. Configure Google Auth Platform / OAuth consent settings: app name, support email, audience, and the required contact fields. Add a logo and authorized domain when applicable.
 3. For an app in Testing status, add the Google account that will test sign-in under Test users. A tester must use that account to complete the provider flow.
 4. Create an OAuth client with application type **Web application**.
-5. Add this exact local callback under **Authorized redirect URIs**: `http://localhost:3000/api/auth/google/callback`.
+5. Add this exact local callback under **Authorized redirect URIs**: `http://localhost:3100/api/auth/google/callback`.
 6. Copy the generated client ID and client secret privately into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `server/.env`.
 7. Leave `GOOGLE_REDIRECT_URI` at the local value in the template, or set it to the exact same value. The flow requests only `openid`, `email`, and `profile`; it does not request Google API access.
 
@@ -55,7 +55,7 @@ The implementation uses state and PKCE, exchanges the code on the server, verifi
 ## Register GitHub sign-in
 
 1. Open [GitHub Developer Settings](https://github.com/settings/developers) → **OAuth Apps** → **New OAuth App**.
-2. Set the application name to `PrepMetric`, the local homepage URL to `http://localhost:5173`, and the Authorization callback URL to exactly `http://localhost:3000/api/auth/github/callback`.
+2. Set the application name to `PrepMetric`, the local homepage URL to `http://localhost:5173`, and the Authorization callback URL to exactly `http://localhost:3100/api/auth/github/callback`.
 3. Register the app and copy its Client ID to `GITHUB_CLIENT_ID` in `server/.env`.
 4. Generate a client secret in the app settings and place it in `GITHUB_CLIENT_SECRET` in `server/.env`.
 5. Keep `GITHUB_REDIRECT_URI` equal to the registered callback URL.
@@ -66,7 +66,7 @@ The flow requests `read:user` and `user:email`, validates state and S256 PKCE, e
 
 1. Open the [Microsoft Entra admin center](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade) → **App registrations** → **New registration**.
 2. Name the app `PrepMetric`. Select the account audience appropriate for the project. `common` in the configuration supports the account types enabled by that registration. For a school-only deployment, select the institution's tenant and set `MICROSOFT_TENANT_ID` to its tenant GUID. For a public student demo, enable organizational and personal Microsoft accounts if that matches the intended audience.
-3. Under **Authentication**, add a **Web** platform and register exactly `http://localhost:3000/api/auth/microsoft/callback` as its redirect URI.
+3. Under **Authentication**, add a **Web** platform and register exactly `http://localhost:3100/api/auth/microsoft/callback` as its redirect URI.
 4. Copy **Application (client) ID** to `MICROSOFT_CLIENT_ID`. Copy the **Directory (tenant) ID** to `MICROSOFT_TENANT_ID` only when restricting to one tenant; leave `common` for the multi-tenant setting described above.
 5. Under **Certificates & secrets**, create a client secret and copy its **Value** immediately into `MICROSOFT_CLIENT_SECRET`. The value is shown only when created.
 6. Keep `MICROSOFT_REDIRECT_URI` equal to the Web redirect URI. No Microsoft Graph permission is requested.
@@ -78,7 +78,7 @@ The server uses MSAL Node's authorization-code flow, state, nonce, S256 PKCE, an
 Use Node.js 20 or newer and PNPM, matching the installed Microsoft MSAL Node requirement.
 
 1. If they do not already exist, create the files with `cp -n server/.env.example server/.env` and `cp -n client/.env.example client/.env`. The `-n` option leaves existing developer files untouched. Fill in provider IDs/secrets privately in `server/.env`; do not send secrets through chat, commit them, or paste them into client files.
-2. Keep `client/.env` limited to `VITE_API_URL=http://localhost:3000` (or the public API origin for a deployed client).
+2. Keep `client/.env` limited to `VITE_API_URL=http://localhost:3100` (or the public API origin for a deployed client).
 3. Confirm the provider's callback value exactly matches the corresponding `*_REDIRECT_URI`. Scheme, hostname, port, path, and slash must match.
 4. Start/restart the backend: `cd server && pnpm dev` (or `pnpm start`). Check its startup lines for each provider's configured/missing status.
 5. Start the frontend in another terminal: `cd client && pnpm dev`.

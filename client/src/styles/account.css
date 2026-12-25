@@ -73,9 +73,13 @@ html[data-resume-theme="light"] .account-icon { color: #6d3de8; background: #f0e
 .account-field-label { display: block; margin: 0 0 7px; color: var(--account-text); font-size: 11px; font-weight: 580; }
 .account-input { display: block; width: 100%; min-height: 38px; padding: 0 10px; color: var(--account-text); background: var(--account-raised); border: 1px solid var(--account-border); border-radius: 7px; font: inherit; font-size: 11px; }
 .account-input:focus-visible { outline: 2px solid #8b68ec; outline-offset: 2px; }
-.account-security-button { margin-top: 13px; }
-.account-access-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
-.account-access-actions p { margin: 10px 0 0; color: var(--account-muted); font-size: 10px; }
+.account-security-note { display: flex; align-items: flex-start; gap: 10px; margin-top: 13px; padding: 12px; color: var(--account-text); background: var(--account-raised); border: 1px solid var(--account-border); border-radius: 8px; }
+.account-security-note-icon { display: grid; flex: 0 0 28px; width: 28px; height: 28px; place-items: center; color: #b49aff; background: #21183c; border-radius: 7px; }
+html[data-resume-theme="light"] .account-security-note-icon { color: #6d3de8; background: #f0ebff; }
+.account-security-note > div { min-width: 0; flex: 1; }
+.account-security-note strong { display: block; margin: 1px 0 4px; color: var(--account-text); font-size: 11px; font-weight: 620; }
+.account-security-note p { margin: 0; color: var(--account-muted); font-size: 10px; line-height: 1.5; }
+.account-status-pill { flex: 0 0 auto; padding: 4px 7px; color: var(--account-muted); background: var(--account-card); border: 1px solid var(--account-border); border-radius: 20px; font-size: 9px; font-weight: 580; white-space: nowrap; }
 .account-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .account-feedback { width: min(100%, 1120px); margin: 12px auto 0; color: var(--account-muted); font-size: 11px; }
 
@@ -162,6 +166,6 @@ html[data-resume-theme="light"] .team-profile-notice a { color: #6d3de8; }
     .account-settings-grid { grid-template-areas: "appearance" "access" "notifications" "preferences"; }
     .workspace-preferences-panel { align-items: flex-start; flex-direction: column; gap: 12px; padding: 14px; }
     .workspace-preference-actions { align-self: flex-end; }
-    .account-access-actions { align-items: flex-start; flex-direction: column; gap: 2px; }
-    .account-access-actions p { margin-top: 0; }
+    .account-security-note { flex-wrap: wrap; }
+    .account-status-pill { margin-left: 38px; }
 }

@@ -88,7 +88,7 @@ function Settings() {
 
     return <main className="dashboard-content account-page">
         <header className="account-page-heading">
-            <div><h1>Settings</h1><p>Manage workspace preferences and account controls.</p></div>
+            <div><h1>Settings</h1><p>Make PrepMetric feel right for the way you prepare.</p></div>
         </header>
 
         <section className="account-summary">
@@ -116,10 +116,14 @@ function Settings() {
             </section>
 
             <section className="account-card account-access">
-                <div className="account-card-heading"><span className="account-icon"><LockKeyhole size={17}/></span><div><h2>Account access</h2><p>Manage your account security settings.</p></div></div>
+                <div className="account-card-heading"><span className="account-icon"><LockKeyhole size={17}/></span><div><h2>Account access</h2><p>Your sign-in details and security options.</p></div></div>
                 <label className="account-field-label" htmlFor="account-security-email">Email address</label>
                 <input className="account-input" id="account-security-email" type="email" value={user.email || ""} placeholder="Email unavailable" readOnly/>
-                <div className="account-access-actions"><button className="account-secondary-button account-security-button" type="button" onClick={() => setFeedback("Password changes are not connected yet; no password-change endpoint is available.")}><LockKeyhole size={14}/>Change Password</button><p>Password changes are not available in this version.</p></div>
+                <div className="account-security-note" role="note">
+                    <span className="account-security-note-icon"><LockKeyhole size={15}/></span>
+                    <div><strong>Password changes aren’t available yet</strong><p>You can keep signing in with your current password. Password updates aren’t supported in this version.</p></div>
+                    <span className="account-status-pill">Current version</span>
+                </div>
             </section>
 
             <section className="account-card account-preferences">

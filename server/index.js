@@ -15,6 +15,8 @@ const technicalPracticeRoutes = require("./routes/technicalPractice.routes");
 const assistantRoutes = require("./routes/assistant.routes");
 
 const app = express();
+const mongoose = require("mongoose");
+const { getDatabaseReadiness } = require("./utils/readiness");
 const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173").split(",").map((origin) => origin.trim()).filter(Boolean);
 
 app.use(cors({
@@ -39,6 +41,15 @@ app.get("/", (req, res) => {
     });
 });
 
+app.get("/health/live", (req, res) => {
+    res.json({ status: "ok" });
+});
+
+app.get("/health/ready", (req, res) => {
+    const readiness = getDatabaseReadiness(mongoose.connection.readyState);
+    return res.status(readiness.statusCode).json(readiness.body);
+});
+
 app.get("/api/test-gemini", async(req, res) => {
     try {
         const result = await testGemini();
@@ -59,8 +70,6 @@ app.get("/api/test-gemini", async(req, res) => {
 
 const PORT = process.env.PORT || 3000;
 
-connectDB()
-
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
     const status = getOAuthProviderStatus();
@@ -73,3 +82,7 @@ app.listen(PORT, () => {
         }
     }
 });
+
+connectDB();
+const databaseRetry = setInterval(connectDB, 15_000);
+databaseRetry.unref();

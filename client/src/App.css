@@ -24,13 +24,45 @@ body,
     --text-muted: #94A3B8;
     --purple: #7C4DFF;
     --purple-light: #6D3DE8;
+    --focus-ring: #A78BFA;
     --blue: #38BDF8;
     --green: #22C55E;
     --yellow: #FBBF24;
     --red: #B42318;
     --shadow: rgba(0, 0, 0, 0.2);
-    --sidebar-width: 250px;
+    --sidebar-width: 260px;
     --topbar-height: 72px;
+    --page-gutter: clamp(16px, 2vw, 28px);
+}
+
+.route-loading-state {
+    display: grid;
+    min-height: 100vh;
+    place-content: center;
+    justify-items: center;
+    gap: 12px;
+    padding: 24px;
+    color: var(--text-muted);
+    background: var(--bg-primary);
+    font-size: 13px;
+}
+
+.route-loading-state::before {
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--border);
+    border-top-color: var(--purple);
+    border-radius: 50%;
+    content: "";
+    animation: route-loading-spin 700ms linear infinite;
+}
+
+@keyframes route-loading-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .route-loading-state::before { animation: none; }
 }
 
 html {
@@ -51,6 +83,7 @@ html[data-resume-theme="light"] {
     --text-muted: #64748B;
     --purple: #6D3DE8;
     --purple-light: #5B2ED0;
+    --focus-ring: #5B2ED0;
     --blue: #0284C7;
     --green: #16A34A;
     --yellow: #B77908;
@@ -140,7 +173,7 @@ textarea::placeholder {
     width: 100%;
     min-width: 0;
     min-height: calc(100vh - var(--topbar-height));
-    padding: 28px;
+    padding: var(--page-gutter);
     background: var(--bg-primary);
     color: var(--text-primary);
     overflow-wrap: anywhere;

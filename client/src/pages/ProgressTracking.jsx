@@ -146,24 +146,31 @@ function ProgressTracking() {
     const [plan, setPlan] = useState(null);
     const [goalState, setGoalState] = useState(readProgressGoals);
     const [rangeEnd, setRangeEnd] = useState(() => Date.now());
+    const [refreshVersion, setRefreshVersion] = useState(0);
     const [editingGoal, setEditingGoal] = useState(null);
     const [showGoalForm, setShowGoalForm] = useState(false);
     const [goalMessage, setGoalMessage] = useState("");
     const goals = goalState.goals;
 
-    const loadData = useCallback(async () => {
-        try {
-            const result = await fetchProgressData(api);
-            setResumeHistory(result.resumeHistory);
-            setHistoryError(result.historyError);
-            setPlan(result.plan);
-            setPlanError(result.planError);
-        } finally {
-            setLoading(false);
-        }
+    const applyProgressData = useCallback((result) => {
+        setResumeHistory(result.resumeHistory);
+        setHistoryError(result.historyError);
+        setPlan(result.plan);
+        setPlanError(result.planError);
     }, []);
 
-    useEffect(() => { loadData(); }, [loadData]);
+    useEffect(() => {
+        let active = true;
+        fetchProgressData(api)
+            .then((result) => {
+                if (active) applyProgressData(result);
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+
+        return () => { active = false; };
+    }, [applyProgressData, refreshVersion]);
 
     const taskProgress = getPlanTaskProgress(plan?.tasks || []);
     const { completed: completedTasks, total: totalTasks } = taskProgress;
@@ -200,7 +207,7 @@ function ProgressTracking() {
     const refreshData = () => {
         setLoading(true);
         setRangeEnd(Date.now());
-        loadData();
+        setRefreshVersion((version) => version + 1);
     };
 
     const summary = [
